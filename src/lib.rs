@@ -1,0 +1,16 @@
+pub mod auth;
+pub mod backup;
+pub mod cluster;
+pub mod enterprise;
+pub mod firewall;
+pub mod kvm;
+pub mod lxc;
+pub mod network;
+pub mod raid;
+pub mod sdn;
+pub mod smb;
+pub mod storage;
+pub mod storage_pools;
+pub mod system;
+pub mod tasks;
+pub mod telemetry;

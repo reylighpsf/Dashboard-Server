@@ -1,0 +1,222 @@
+name: Build & Release Cero VE (100% Rust Hypervisor + NAS)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-deb:
+    runs-on: ubuntu-latest
+    container:
+      image: rust:latest
+    outputs:
+      version: ${{ steps.pkg.outputs.version }}
+      tag: ${{ steps.pkg.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Rust unit tests (native hypervisor + installer)
+        run: cargo test
+
+      - name: Build optimized release binaries
+        run: cargo build --release
+
+      - name: Package cero-ve-native .deb and stage cero-installer
+        id: pkg
+        shell: bash
+        run: |
+          mkdir -p build packaging/cero-ve-native/usr/bin
+          for bin in cero cero-proxy cero-daemon cero-statd cero-ha cero-guests; do
+            cp "target/release/${bin}" "packaging/cero-ve-native/usr/bin/${bin}"
+            chmod 0755 "packaging/cero-ve-native/usr/bin/${bin}"
+          done
+          cp target/release/cero-installer build/cero-installer
+          chmod 0755 build/cero-installer
+          chmod 0755 packaging/cero-ve-native/DEBIAN/postinst packaging/cero-ve-native/usr/sbin/cero-banner packaging/cero-ve-native/etc/network/if-up.d/cero-banner
+          sed -i 's/\r$//' packaging/cero-ve-native/DEBIAN/postinst packaging/cero-ve-native/usr/sbin/cero-banner packaging/cero-ve-native/etc/network/if-up.d/cero-banner packaging/cero-ve-native/etc/sysctl.d/99-cero-console.conf packaging/cero-ve-native/etc/systemd/system/getty@tty1.service.d/override.conf packaging/cero-ve-native/lib/systemd/system/cero-banner.service
+
+          CARGO_VER=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n1)
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            RELEASE_TAG="${GITHUB_REF_NAME}"
+            RAW_VER="${GITHUB_REF_NAME#v}"
+            if [[ "$RAW_VER" =~ ^[0-9]+\.[0-9]+$ ]]; then
+              VERSION="${RAW_VER}.0"
+            else
+              VERSION="${RAW_VER}"
+            fi
+          else
+            VERSION="${CARGO_VER}"
+            RELEASE_TAG="v${CARGO_VER}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+          sed -i "s/^Version:.*/Version: ${VERSION}/" packaging/cero-ve-native/DEBIAN/control
+
+          dpkg-deb --build --root-owner-group packaging/cero-ve-native "build/cero-ve-native_${VERSION}_amd64.deb"
+          dpkg-deb --info "build/cero-ve-native_${VERSION}_amd64.deb"
+          ls -lh target/release/cero-* "build/cero-ve-native_${VERSION}_amd64.deb"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cero-ve-native-artifacts
+          path: |
+            build/*.deb
+            build/cero-installer
+
+  build-iso:
+    needs: build-deb
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Install ISO build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            debootstrap squashfs-tools xorriso mtools \
+            grub-common grub-pc-bin grub-efi-amd64-bin \
+            curl ca-certificates
+
+      - name: Download Rust binaries & .deb
+        uses: actions/download-artifact@v4
+        with:
+          name: cero-ve-native-artifacts
+          path: build
+
+      - name: Build Ultra-Lightweight Native Offline ISO
+        shell: bash
+        run: |
+          VERSION="${{ needs.build-deb.outputs.version }}"
+          DEB_FILE=$(ls build/cero-ve-native_*_amd64.deb | head -n1)
+          chmod +x installer/build-native-iso.sh build/cero-installer
+          sudo bash installer/build-native-iso.sh "$VERSION" "$DEB_FILE" build/cero-installer build
+          sudo chown -R "$(id -u):$(id -g)" build
+
+      - name: Upload Native ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cero-ve-native-iso
+          path: |
+            build/*.iso
+            build/SHA256SUMS
+
+      - name: Clean up legacy pre-releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete native-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
+
+      - name: Generate Release Changelog
+        id: changelog
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          TAG="${{ needs.build-deb.outputs.tag }}"
+          PREV_TAG=$(git tag --sort=-v:refname | grep -v "^${TAG}$" | head -n1 || true)
+          {
+            echo "## Cero VE ${TAG}"
+            echo ""
+            if [ -n "$PREV_TAG" ]; then
+              echo "### Changes since \`${PREV_TAG}\`"
+              git log "${PREV_TAG}..HEAD" --no-merges --pretty=format:"- %s (%h)" || true
+            else
+              echo "Initial stable release of **Cero VE Native** — a 100% Rust multi-daemon Type-1 hypervisor and built-in NAS on Debian 13 (Trixie)."
+              echo ""
+              echo "### Highlights"
+              echo "- **Native Multi-Daemon Architecture (100% Rust):** \`cero-proxy\` (\`:8006\` HTTPS/HTTP), \`cero-daemon\`, \`cero-statd\`, \`cero-ha\`, \`cero-guests\`, \`cero\` CLI, and offline SquashFS \`cero-installer\` (Graphical & TUI)."
+              echo "- **KVM/QEMU & LXC Virtualization:** SeaBIOS/OVMF UEFI, Secure Boot & vTPM 2.0, Cloud-Init, QEMU Guest Agent, snapshots, full/linked clones, templates, live disk resize, PCIe/GPU VFIO passthrough, unprivileged LXC containers, and 130+ CT template catalog."
+              echo "- **3-Pane Web UI:** Proxmox-style blurred-dashboard login modal, offline bundled Open Sans typography, instant RAM-cached multi-node tree (\`localnetwork\` + storage usage bars), inline noVNC & real PTY \`xterm.js\` web shell, sortable Datacenter tables, and Light/Dark themes."
+              echo "- **Storage, RAID & Built-in NAS:** Directory, NFS, CIFS, ZFS, LVM-Thin, iSCSI, Ceph manager, \`mdadm\`/Btrfs/ZFS RAID, S.M.A.R.T monitoring, HDD spindown, and Samba (SMB) shares."
+              echo "- **Cluster, HA, Backup & Security:** Multi-node cluster mesh with single-pane proxy & live/offline migration, HA failover & maintenance mode, encrypted (\`.enc\`) & scheduled backups with file-level restore, 3-level \`nftables\` firewall, SDN VXLAN, Argon2id auth, 2FA TOTP, OIDC/LDAP realms, multi-user RBAC & API tokens, ACME TLS, and Prometheus \`/metrics\`."
+              echo "- **Clean Host Networking & OTA Updates:** Default \`vmbr0\` bridge on physical NIC (no \`lxcbr0\`), plus official Debian 13 APT repository (\`https://cerosphere.github.io/CeroVE/apt ./\`)."
+            fi
+            echo ""
+            echo ""
+            echo "### Artifacts"
+            echo "- \`cero-ve-native_${{ needs.build-deb.outputs.version }}_amd64.deb\` (also published to the official APT repo)"
+            echo "- \`cero-ve-native-${{ needs.build-deb.outputs.version }}-amd64.iso\` (offline SquashFS installer)"
+            echo "- \`SHA256SUMS\`"
+          } > build/RELEASE_NOTES.md
+
+      - name: Publish Stable Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build-deb.outputs.tag }}
+          name: Cero VE ${{ needs.build-deb.outputs.tag }}
+          body_path: build/RELEASE_NOTES.md
+          generate_release_notes: false
+          prerelease: false
+          make_latest: true
+          files: |
+            build/*.deb
+            build/*.iso
+            build/SHA256SUMS
+
+  publish-apt-repo:
+    needs: build-deb
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built .deb package
+        uses: actions/download-artifact@v4
+        with:
+          name: cero-ve-native-artifacts
+          path: build
+
+      - name: Build Debian APT repository index (flat repo)
+        shell: bash
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y dpkg-dev apt-utils
+          mkdir -p apt-site/apt
+          cp build/cero-ve-native_*_amd64.deb apt-site/apt/
+          (
+            cd apt-site/apt
+            dpkg-scanpackages -m . /dev/null > Packages
+            gzip -k -f Packages
+            apt-ftparchive \
+              -o APT::FTPArchive::Release::Origin="CeroSphere" \
+              -o APT::FTPArchive::Release::Label="Cero VE" \
+              -o APT::FTPArchive::Release::Codename="trixie" \
+              -o APT::FTPArchive::Release::Architectures="amd64" \
+              release . > Release
+          )
+          cat <<'EOF' > apt-site/index.html
+          <!doctype html>
+          <meta charset="utf-8" />
+          <title>Cero VE Official APT Repository</title>
+          <body style="font-family:monospace;padding:32px;background:#090d16;color:#f5f7fa;">
+            <h1>Cero VE Native APT Repository (Debian 13 Trixie)</h1>
+            <p>Add repository:</p>
+            <pre>echo "deb [trusted=yes] https://cerosphere.github.io/CeroVE/apt ./" | sudo tee /etc/apt/sources.list.d/cero-ve.list
+          sudo apt-get update &amp;&amp; sudo apt-get upgrade -y</pre>
+          </body>
+          EOF
+
+      - name: Publish APT repository to GitHub Pages (gh-pages)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./apt-site
+          publish_branch: gh-pages
+          force_orphan: true
