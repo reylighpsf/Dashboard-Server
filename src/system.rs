@@ -8,13 +8,13 @@ use crate::kvm::list_vms;
 use crate::lxc::list_containers;
 use crate::telemetry::collect_telemetry;
 
-const NOTIFY_FILE: &str = "/etc/cero-ve/notifications.json";
-const NOTES_FILE: &str = "/etc/cero-ve/notes.json";
+const NOTIFY_FILE: &str = "/etc/thur-dev/notifications.json";
+const NOTES_FILE: &str = "/etc/thur-dev/notes.json";
 const ALLOWED_SERVICES: &[&str] = &[
-    "cero-proxy",
-    "cero-daemon",
-    "cero-statd",
-    "cero-ha",
+    "thur-dev-proxy",
+    "thur-dev-daemon",
+    "thur-dev-statd",
+    "thur-dev-ha",
     "lxcfs",
     "ssh",
     "nftables",
@@ -90,10 +90,10 @@ pub fn list_services() -> Vec<ServiceStatus> {
                 .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
                 .unwrap_or_else(|_| "unknown".into());
             let desc = match name {
-                "cero-proxy" => "Cero VE API & Web UI Proxy (:8006)",
-                "cero-daemon" => "Cero VE Core Hypervisor Daemon (127.0.0.1:85)",
-                "cero-statd" => "Cero VE Telemetry Collector",
-                "cero-ha" => "Cero VE HA Watchdog & Scheduler",
+                "thur-dev-proxy" => "Thur-dev API & Web UI Proxy (:8006)",
+                "thur-dev-daemon" => "Thur-dev Core Hypervisor Daemon (127.0.0.1:85)",
+                "thur-dev-statd" => "Thur-dev Telemetry Collector",
+                "thur-dev-ha" => "Thur-dev HA Watchdog & Scheduler",
                 "lxcfs" => "LXC Resource Virtualization (/proc & /sys)",
                 "ssh" => "OpenSSH Server",
                 "nftables" => "Netfilter Firewall",
@@ -169,12 +169,12 @@ pub async fn refresh_apt_updates() -> Result<usize, String> {
 
 pub fn apt_upgrade_status() -> (bool, Vec<String>) {
     let running = Command::new("systemctl")
-        .args(["list-units", "cero-apt-upgrade-*", "--state=running", "--no-legend"])
+        .args(["list-units", "thur-dev-apt-upgrade-*", "--state=running", "--no-legend"])
         .output()
         .map(|o| !String::from_utf8_lossy(&o.stdout).trim().is_empty())
         .unwrap_or(false);
     let log = Command::new("journalctl")
-        .args(["-u", "cero-apt-upgrade-*", "-n", "25", "--no-pager", "--output=cat"])
+        .args(["-u", "thur-dev-apt-upgrade-*", "-n", "25", "--no-pager", "--output=cat"])
         .output()
         .map(|o| {
             String::from_utf8_lossy(&o.stdout)
@@ -195,9 +195,9 @@ pub async fn upgrade_apt_packages() -> Result<String, String> {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    let unit = format!("cero-apt-upgrade-{ts}");
-    // Run inside an independent transient systemd unit so restarting cero-daemon during
-    // self-upgrade does not kill apt-get/dpkg inside cero-daemon.service's cgroup.
+    let unit = format!("thur-dev-apt-upgrade-{ts}");
+    // Run inside an independent transient systemd unit so restarting thur-dev-daemon during
+    // self-upgrade does not kill apt-get/dpkg inside thur-dev-daemon.service's cgroup.
     let cmd = "dpkg --configure -a; DEBIAN_FRONTEND=noninteractive apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade --with-new-pkgs -y";
     let out = tokio::process::Command::new("systemd-run")
         .args(["--quiet", "--no-block", "--unit", &unit, "/bin/sh", "-c", cmd])
@@ -237,7 +237,7 @@ pub fn save_note(key: &str, text: String) -> Result<(), String> {
     if key.len() > 120 {
         return Err("Invalid note key".into());
     }
-    let _ = fs::create_dir_all("/etc/cero-ve");
+    let _ = fs::create_dir_all("/etc/thur-dev");
     let mut map = list_notes();
     if text.trim().is_empty() {
         map.remove(key);
@@ -336,7 +336,7 @@ pub fn get_ksm_status() -> KsmStatus {
 }
 
 pub fn apply_saved_ksm() {
-    let Ok(raw) = fs::read_to_string("/etc/cero-ve/ksm.conf") else {
+    let Ok(raw) = fs::read_to_string("/etc/thur-dev/ksm.conf") else {
         return;
     };
     let mut en = false;
@@ -373,9 +373,9 @@ pub fn set_ksm(
         let _ = fs::write(base.join("sleep_millisecs"), format!("{}\n", ms.clamp(10, 5000)));
     }
     let st = get_ksm_status();
-    let _ = fs::create_dir_all("/etc/cero-ve");
+    let _ = fs::create_dir_all("/etc/thur-dev");
     let _ = fs::write(
-        "/etc/cero-ve/ksm.conf",
+        "/etc/thur-dev/ksm.conf",
         format!(
             "enabled={}\npages_to_scan={}\nsleep_millisecs={}\n",
             if st.run { 1 } else { 0 },
@@ -470,7 +470,7 @@ pub async fn dispatch_notification(title: &str, message: &str) -> Result<Vec<Str
         let port = if cfg.smtp_port == 0 { 587 } else { cfg.smtp_port };
         let scheme = if port == 465 { "smtps" } else { "smtp" };
         let sanitize_hdr = |s: &str| s.chars().filter(|c| !matches!(c, '\r' | '\n' | '\0')).collect::<String>();
-        let raw_from = if cfg.smtp_from.trim().is_empty() { "cerove@localhost" } else { cfg.smtp_from.trim() };
+        let raw_from = if cfg.smtp_from.trim().is_empty() { "thur-dev@localhost" } else { cfg.smtp_from.trim() };
         let safe_from = sanitize_hdr(raw_from);
         let safe_to = sanitize_hdr(cfg.smtp_to.trim());
         let safe_title = sanitize_hdr(title);
@@ -478,10 +478,10 @@ pub async fn dispatch_notification(title: &str, message: &str) -> Result<Vec<Str
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
-        let _ = fs::create_dir_all("/run/cero-ve");
-        let mail_path = format!("/run/cero-ve/notify-{}-{stamp}.eml", std::process::id());
-        let netrc_path = format!("/run/cero-ve/notify-{}-{stamp}.netrc", std::process::id());
-        let eml = format!("From: {safe_from}\r\nTo: {safe_to}\r\nSubject: [Cero VE] {safe_title}\r\n\r\n{message}\r\n");
+        let _ = fs::create_dir_all("/run/thur-dev");
+        let mail_path = format!("/run/thur-dev/notify-{}-{stamp}.eml", std::process::id());
+        let netrc_path = format!("/run/thur-dev/notify-{}-{stamp}.netrc", std::process::id());
+        let eml = format!("From: {safe_from}\r\nTo: {safe_to}\r\nSubject: [Thur-dev] {safe_title}\r\n\r\n{message}\r\n");
         let _ = fs::write(&mail_path, eml);
         #[cfg(unix)]
         {
@@ -551,27 +551,27 @@ pub fn render_prometheus_metrics() -> String {
     let vms_running = vms.iter().filter(|v| v.status == "running").count();
     let cts_running = cts.iter().filter(|c| c.state == "running").count();
     let mut out = format!(
-        "# HELP cero_cpu_usage_percent Host CPU usage percentage\n\
-         # TYPE cero_cpu_usage_percent gauge\n\
-         cero_cpu_usage_percent {}\n\
-         # HELP cero_memory_used_bytes Host used memory in bytes\n\
-         # TYPE cero_memory_used_bytes gauge\n\
-         cero_memory_used_bytes {}\n\
-         # HELP cero_memory_total_bytes Host total memory in bytes\n\
-         # TYPE cero_memory_total_bytes gauge\n\
-         cero_memory_total_bytes {}\n\
-         # HELP cero_vms_total Total configured KVM VMs\n\
-         # TYPE cero_vms_total gauge\n\
-         cero_vms_total {}\n\
-         # HELP cero_vms_running Running KVM VMs\n\
-         # TYPE cero_vms_running gauge\n\
-         cero_vms_running {}\n\
-         # HELP cero_containers_total Total LXC containers\n\
-         # TYPE cero_containers_total gauge\n\
-         cero_containers_total {}\n\
-         # HELP cero_containers_running Running LXC containers\n\
-         # TYPE cero_containers_running gauge\n\
-         cero_containers_running {}\n",
+        "# HELP thur_dev_cpu_usage_percent Host CPU usage percentage\n\
+         # TYPE thur_dev_cpu_usage_percent gauge\n\
+         thur_dev_cpu_usage_percent {}\n\
+         # HELP thur_dev_memory_used_bytes Host used memory in bytes\n\
+         # TYPE thur_dev_memory_used_bytes gauge\n\
+         thur_dev_memory_used_bytes {}\n\
+         # HELP thur_dev_memory_total_bytes Host total memory in bytes\n\
+         # TYPE thur_dev_memory_total_bytes gauge\n\
+         thur_dev_memory_total_bytes {}\n\
+         # HELP thur_dev_vms_total Total configured KVM VMs\n\
+         # TYPE thur_dev_vms_total gauge\n\
+         thur_dev_vms_total {}\n\
+         # HELP thur_dev_vms_running Running KVM VMs\n\
+         # TYPE thur_dev_vms_running gauge\n\
+         thur_dev_vms_running {}\n\
+         # HELP thur_dev_containers_total Total LXC containers\n\
+         # TYPE thur_dev_containers_total gauge\n\
+         thur_dev_containers_total {}\n\
+         # HELP thur_dev_containers_running Running LXC containers\n\
+         # TYPE thur_dev_containers_running gauge\n\
+         thur_dev_containers_running {}\n",
         t.cpu_usage_pct,
         t.mem_used_bytes,
         t.mem_total_bytes,
@@ -580,13 +580,13 @@ pub fn render_prometheus_metrics() -> String {
         cts.len(),
         cts_running
     );
-    out.push_str("# HELP cero_guest_up Guest power state (1=running, 0=stopped)\n# TYPE cero_guest_up gauge\n");
-    out.push_str("# HELP cero_guest_mem_used_bytes Guest used memory bytes\n# TYPE cero_guest_mem_used_bytes gauge\n");
+    out.push_str("# HELP thur_dev_guest_up Guest power state (1=running, 0=stopped)\n# TYPE thur_dev_guest_up gauge\n");
+    out.push_str("# HELP thur_dev_guest_mem_used_bytes Guest used memory bytes\n# TYPE thur_dev_guest_mem_used_bytes gauge\n");
     for v in &vms {
         let state = if v.status == "running" { 1 } else { 0 };
         let lbl = escape_prom_label(&v.config.name);
         out.push_str(&format!(
-            "cero_guest_up{{kind=\"vm\",id=\"{}\",name=\"{lbl}\"}} {}\ncero_guest_mem_used_bytes{{kind=\"vm\",id=\"{}\",name=\"{lbl}\"}} {}\n",
+            "thur_dev_guest_up{{kind=\"vm\",id=\"{}\",name=\"{lbl}\"}} {}\nthur_dev_guest_mem_used_bytes{{kind=\"vm\",id=\"{}\",name=\"{lbl}\"}} {}\n",
             v.config.id, state, v.config.id, v.mem_used_bytes
         ));
     }
@@ -594,7 +594,7 @@ pub fn render_prometheus_metrics() -> String {
         let state = if c.state == "running" { 1 } else { 0 };
         let lbl = escape_prom_label(&c.name);
         out.push_str(&format!(
-            "cero_guest_up{{kind=\"ct\",id=\"{}\",name=\"{lbl}\"}} {}\ncero_guest_mem_used_bytes{{kind=\"ct\",id=\"{}\",name=\"{lbl}\"}} {}\n",
+            "thur_dev_guest_up{{kind=\"ct\",id=\"{}\",name=\"{lbl}\"}} {}\nthur_dev_guest_mem_used_bytes{{kind=\"ct\",id=\"{}\",name=\"{lbl}\"}} {}\n",
             c.ctid, state, c.ctid, c.memory_used_bytes
         ));
     }
@@ -617,7 +617,7 @@ pub struct MetricServerConfig {
     pub prefix: String,
 }
 
-const METRIC_SERVER_FILE: &str = "/etc/cero-ve/metric-server.json";
+const METRIC_SERVER_FILE: &str = "/etc/thur-dev/metric-server.json";
 
 pub fn get_metric_server_config() -> MetricServerConfig {
     fs::read_to_string(METRIC_SERVER_FILE)
@@ -655,7 +655,7 @@ pub fn push_external_metrics(snap: &crate::telemetry::NodeTelemetry, ts: u64) {
             cfg.bucket.trim()
         );
         let body = format!(
-            "cerove_host,host={} cpu_pct={},mem_used={},mem_total={},load1={} {}\n",
+            "thur_dev_host,host={} cpu_pct={},mem_used={},mem_total={},load1={} {}\n",
             snap.hostname, snap.cpu_usage_pct, snap.mem_used_bytes, snap.mem_total_bytes, snap.load_avg[0], ts
         );
         let mut cmd = std::process::Command::new("curl");
@@ -682,7 +682,7 @@ pub fn push_external_metrics(snap: &crate::telemetry::NodeTelemetry, ts: u64) {
             if let Some(addr) = addrs.next() {
                 if let Ok(mut sock) = std::net::TcpStream::connect_timeout(&addr, timeout) {
                     let _ = sock.set_write_timeout(Some(timeout));
-                    let pfx = if cfg.prefix.trim().is_empty() { "cerove" } else { cfg.prefix.trim() };
+                    let pfx = if cfg.prefix.trim().is_empty() { "thur-dev" } else { cfg.prefix.trim() };
                     let payload = format!(
                         "{pfx}.{}.cpu {} {ts}\n{pfx}.{}.mem_used {} {ts}\n",
                         snap.hostname, snap.cpu_usage_pct, snap.hostname, snap.mem_used_bytes
@@ -705,8 +705,8 @@ pub struct TlsCertInfo {
     pub sha256: String,
 }
 
-const TLS_CERT_PATH: &str = "/etc/cero-ve/tls/cert.pem";
-const TLS_KEY_PATH: &str = "/etc/cero-ve/tls/key.pem";
+const TLS_CERT_PATH: &str = "/etc/thur-dev/tls/cert.pem";
+const TLS_KEY_PATH: &str = "/etc/thur-dev/tls/key.pem";
 
 pub fn get_tls_cert_info() -> TlsCertInfo {
     if !Path::new(TLS_CERT_PATH).exists() {
@@ -780,9 +780,9 @@ pub fn upload_custom_tls_cert(cert_pem: &str, key_pem: &str) -> Result<TlsCertIn
     if !cert.contains("BEGIN CERTIFICATE") || !key.contains("PRIVATE KEY") {
         return Err("Provide valid PEM certificate and private key".into());
     }
-    fs::create_dir_all("/etc/cero-ve/tls").map_err(|e| e.to_string())?;
-    let tmp_cert = "/etc/cero-ve/tls/.upload-cert.pem.tmp";
-    let tmp_key = "/etc/cero-ve/tls/.upload-key.pem.tmp";
+    fs::create_dir_all("/etc/thur-dev/tls").map_err(|e| e.to_string())?;
+    let tmp_cert = "/etc/thur-dev/tls/.upload-cert.pem.tmp";
+    let tmp_key = "/etc/thur-dev/tls/.upload-key.pem.tmp";
     let cleanup = || {
         let _ = fs::remove_file(tmp_cert);
         let _ = fs::remove_file(tmp_key);
@@ -830,10 +830,10 @@ pub fn upload_custom_tls_cert(cert_pem: &str, key_pem: &str) -> Result<TlsCertIn
         let _ = fs::set_permissions(TLS_KEY_PATH, fs::Permissions::from_mode(0o600));
         let _ = fs::set_permissions(TLS_CERT_PATH, fs::Permissions::from_mode(0o644));
     }
-    let _ = Command::new("chown").args(["-R", "cero:cero", "/etc/cero-ve/tls"]).status();
+    let _ = Command::new("chown").args(["-R", "thur-dev:thur-dev", "/etc/thur-dev/tls"]).status();
     std::thread::spawn(|| {
         std::thread::sleep(std::time::Duration::from_millis(500));
-        let _ = Command::new("systemctl").args(["try-restart", "--no-block", "cero-proxy"]).status();
+        let _ = Command::new("systemctl").args(["try-restart", "--no-block", "thur-dev-proxy"]).status();
     });
     Ok(get_tls_cert_info())
 }
@@ -1023,7 +1023,7 @@ pub fn add_apt_repo(line: &str, filename: Option<&str>) -> Result<Vec<AptRepoEnt
     }
     let fname = filename
         .and_then(|s| crate::kvm::sanitize_tag(s).ok())
-        .unwrap_or_else(|| "cero-custom".into());
+        .unwrap_or_else(|| "thur-dev-custom".into());
     let path = format!("/etc/apt/sources.list.d/{fname}.list");
     let mut existing = fs::read_to_string(&path).unwrap_or_default();
     if !existing.is_empty() && !existing.ends_with('\n') {
@@ -1036,7 +1036,7 @@ pub fn add_apt_repo(line: &str, filename: Option<&str>) -> Result<Vec<AptRepoEnt
     Ok(list_apt_repos())
 }
 
-const DC_OPTIONS_FILE: &str = "/var/lib/cero-ve/datacenter.json";
+const DC_OPTIONS_FILE: &str = "/var/lib/thur-dev/datacenter.json";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DatacenterOptions {
@@ -1156,7 +1156,7 @@ pub fn get_datacenter_options() -> DatacenterOptions {
 
 pub fn save_datacenter_options(opts: DatacenterOptions) -> Result<DatacenterOptions, String> {
     let valid = validate_datacenter_options(opts)?;
-    let _ = fs::create_dir_all("/var/lib/cero-ve");
+    let _ = fs::create_dir_all("/var/lib/thur-dev");
     fs::write(
         DC_OPTIONS_FILE,
         serde_json::to_string_pretty(&valid).map_err(|e| e.to_string())?,
@@ -1168,15 +1168,15 @@ pub fn save_datacenter_options(opts: DatacenterOptions) -> Result<DatacenterOpti
 pub fn add_apt_repo_preset(preset: &str) -> Result<Vec<AptRepoEntry>, String> {
     let (fname, body) = match preset.trim() {
         "debian-security" => (
-            "cero-debian-security.sources",
+            "thur-dev-debian-security.sources",
             "Types: deb\nURIs: https://security.debian.org/debian-security\nSuites: trixie-security\nComponents: main contrib non-free-firmware\nEnabled: yes\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n",
         ),
         "debian-updates" => (
-            "cero-debian-updates.sources",
+            "thur-dev-debian-updates.sources",
             "Types: deb\nURIs: https://deb.debian.org/debian\nSuites: trixie-updates\nComponents: main contrib non-free-firmware\nEnabled: yes\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n",
         ),
         "debian-backports" => (
-            "cero-debian-backports.sources",
+            "thur-dev-debian-backports.sources",
             "Types: deb\nURIs: https://deb.debian.org/debian\nSuites: trixie-backports\nComponents: main contrib non-free-firmware\nEnabled: yes\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n",
         ),
         _ => return Err("Unknown APT preset (expected debian-security, debian-updates, or debian-backports)".into()),

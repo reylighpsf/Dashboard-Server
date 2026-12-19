@@ -1,0 +1,18 @@
+[Unit]
+Description=Thur-dev Non-Root Web UI & API Proxy
+After=network-online.target thur-dev-daemon.service
+Wants=network-online.target thur-dev-daemon.service
+
+[Service]
+Type=simple
+User=thur-dev
+Group=thur-dev
+EnvironmentFile=-/etc/default/thur-dev
+ExecStart=/usr/bin/thur-dev-proxy
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

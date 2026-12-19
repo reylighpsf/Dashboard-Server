@@ -12,8 +12,8 @@ use tokio::task::AbortHandle;
 
 static TASK_SEQ: AtomicU64 = AtomicU64::new(1);
 
-const TASKS_DIR: &str = "/var/log/cero-ve/tasks";
-const TASKS_INDEX: &str = "/var/log/cero-ve/tasks/index.json";
+const TASKS_DIR: &str = "/var/log/thur-dev/tasks";
+const TASKS_INDEX: &str = "/var/log/thur-dev/tasks/index.json";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TaskEntry {
@@ -93,7 +93,7 @@ impl TaskStore {
         let now = now_secs();
         let host = fs::read_to_string("/etc/hostname")
             .map(|s| s.trim().to_string())
-            .unwrap_or_else(|_| "cerove".into());
+            .unwrap_or_else(|_| "thur-dev".into());
         let mut guard = self.entries.write().await;
         let seq = TASK_SEQ.fetch_add(1, Ordering::Relaxed);
         let id = format!("UPID:{host}:{now:08X}:{seq:04X}:{action}:{user}");

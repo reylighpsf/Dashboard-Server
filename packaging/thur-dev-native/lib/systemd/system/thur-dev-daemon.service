@@ -1,0 +1,15 @@
+[Unit]
+Description=Thur-dev Privileged Hypervisor Daemon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+KillMode=process
+EnvironmentFile=-/etc/default/thur-dev
+ExecStart=/usr/bin/thur-dev-daemon
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=Thur-dev Telemetry Collector Daemon
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/thur-dev-statd
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

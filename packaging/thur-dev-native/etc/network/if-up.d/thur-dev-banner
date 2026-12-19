@@ -1,0 +1,3 @@
+#!/bin/sh
+[ "$IFACE" = "lo" ] && exit 0
+[ -x /usr/sbin/thur-dev-banner ] && /usr/sbin/thur-dev-banner || true

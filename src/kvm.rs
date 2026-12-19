@@ -7,8 +7,8 @@ use tokio::io::AsyncWriteExt;
 #[cfg(unix)]
 use tokio::net::UnixStream;
 
-pub const DATA_ROOT: &str = "/var/lib/cero-ve";
-pub const RUN_ROOT: &str = "/run/cero-ve";
+pub const DATA_ROOT: &str = "/var/lib/thur-dev";
+pub const RUN_ROOT: &str = "/run/thur-dev";
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct CloudInitConfig {
@@ -1079,7 +1079,7 @@ pub async fn qmp_simple_action(id: u32, action: &str) -> Result<String, String> 
     #[cfg(unix)]
     {
     if action == "hibernate" {
-        let out = qmp_monitor_command(id, "savevm cero-hibernate").await?;
+        let out = qmp_monitor_command(id, "savevm thur-dev-hibernate").await?;
         check_hmp_snap_output(&out).map_err(|e| format!("Hibernate savevm failed: {e}"))?;
         let mut reader = qmp_connect_handshake(id).await?;
         reader
@@ -1488,7 +1488,7 @@ pub struct ResourceMapping {
     pub comment: String,
 }
 
-const MAPPINGS_FILE: &str = "/etc/cero-ve/mappings.json";
+const MAPPINGS_FILE: &str = "/etc/thur-dev/mappings.json";
 
 pub fn list_mappings() -> Vec<ResourceMapping> {
     fs::read_to_string(MAPPINGS_FILE)
@@ -1505,7 +1505,7 @@ pub fn upsert_mapping(mut m: ResourceMapping) -> Result<Vec<ResourceMapping>, St
     if m.device_id.trim().is_empty() {
         return Err("Device ID (BDF or vid:pid) is required".into());
     }
-    let _ = fs::create_dir_all("/etc/cero-ve");
+    let _ = fs::create_dir_all("/etc/thur-dev");
     let mut list = list_mappings();
     list.retain(|x| x.id != m.id);
     list.push(m);
@@ -1518,7 +1518,7 @@ pub fn delete_mapping(id: &str) -> Result<Vec<ResourceMapping>, String> {
     let clean = sanitize_tag(id)?;
     let mut list = list_mappings();
     list.retain(|x| x.id != clean);
-    let _ = fs::create_dir_all("/etc/cero-ve");
+    let _ = fs::create_dir_all("/etc/thur-dev");
     fs::write(MAPPINGS_FILE, serde_json::to_string_pretty(&list).map_err(|e| e.to_string())?)
         .map_err(|e| e.to_string())?;
     Ok(list)
@@ -2478,7 +2478,7 @@ pub fn start_vm_with_incoming(id: u32, incoming_port: Option<u16>) -> Result<(),
         cmd.args(["-numa", "node,nodeid=0"]);
     }
     if cfg.hibernated {
-        cmd.args(["-loadvm", "cero-hibernate"]);
+        cmd.args(["-loadvm", "thur-dev-hibernate"]);
     }
 
     if cfg.os_type == "windows" || cfg.localtime {
@@ -2848,13 +2848,13 @@ pub fn start_vm_with_incoming(id: u32, incoming_port: Option<u16>) -> Result<(),
                     "-chardev",
                     &format!("socket,id=vfs{idx},path={}", sock.display()),
                     "-device",
-                    &format!("vhost-user-fs-pci,chardev=vfs{idx},tag=cero_share_{idx}"),
+                    &format!("vhost-user-fs-pci,chardev=vfs{idx},tag=thur_dev_share_{idx}"),
                 ]);
             } else {
                 let clean_9p = path.replace([',', '\n', '\r'], "");
                 cmd.args([
                     "-virtfs",
-                    &format!("local,path={clean_9p},mount_tag=cero_share_{idx},security_model=mapped-xattr"),
+                    &format!("local,path={clean_9p},mount_tag=thur_dev_share_{idx},security_model=mapped-xattr"),
                 ]);
             }
         }
@@ -2882,7 +2882,7 @@ fn apply_vm_cgroup_and_balloon(id: u32, cfg: &VmConfig) {
     if let Some(pid) = read_running_pid(id) {
         if Path::new("/sys/fs/cgroup/cgroup.controllers").exists() {
             let _ = fs::write("/sys/fs/cgroup/cgroup.subtree_control", "+cpu");
-            let cg_dir = format!("/sys/fs/cgroup/cero-vm-{id}");
+            let cg_dir = format!("/sys/fs/cgroup/thur-dev-vm-{id}");
             if fs::create_dir_all(&cg_dir).is_ok() {
                 if cfg.cpu_limit > 0.0 {
                     let quota = ((cfg.cpu_limit.clamp(0.05, 128.0) * 100_000.0).round() as u64).max(5_000);
@@ -2956,7 +2956,7 @@ fn cleanup_vm_runtime(id: u32) {
             }
         }
     }
-    let _ = fs::remove_dir(format!("/sys/fs/cgroup/cero-vm-{id}"));
+    let _ = fs::remove_dir(format!("/sys/fs/cgroup/thur-dev-vm-{id}"));
     cleanup_vm_taps(id);
 }
 
@@ -3321,8 +3321,8 @@ pub fn render_cloudinit_user_data(ci: &CloudInitConfig) -> String {
         out.push_str("package_upgrade: true\n");
     }
     if !ci.cicustom.trim().is_empty() {
-        if let Ok(snip) = resolve_cicustom_snippet_path(Path::new("/var/lib/cero-ve/snippets"), &ci.cicustom) {
-            if let Ok(canon_base) = fs::canonicalize("/var/lib/cero-ve/snippets") {
+        if let Ok(snip) = resolve_cicustom_snippet_path(Path::new("/var/lib/thur-dev/snippets"), &ci.cicustom) {
+            if let Ok(canon_base) = fs::canonicalize("/var/lib/thur-dev/snippets") {
                 if let Ok(canon_snip) = fs::canonicalize(&snip) {
                     if canon_snip.starts_with(&canon_base) && canon_snip.is_file() {
                         if let Ok(snippet_txt) = fs::read_to_string(&canon_snip) {
@@ -3348,7 +3348,7 @@ pub fn dump_cloudinit_config(id: u32) -> Result<serde_json::Value, String> {
     let ci = cfg.cloudinit.ok_or_else(|| format!("VM {id} has no Cloud-Init config yet"))?;
     let user_data = render_cloudinit_user_data(&ci);
     let safe_host = cfg.name.replace(['\n', '\r'], "");
-    let meta_data = format!("instance-id: cero-{id}\nlocal-hostname: {safe_host}\n");
+    let meta_data = format!("instance-id: thur-dev-{id}\nlocal-hostname: {safe_host}\n");
     let mac0 = if cfg.mac_addr.is_empty() { default_mac_for_id(id, 0) } else { cfg.mac_addr.clone() };
     let has_v4 = !ci.ip_cidr.trim().is_empty();
     let has_v6 = !ci.ipv6_cidr.trim().is_empty();
@@ -3389,7 +3389,7 @@ pub fn generate_cloudinit_iso(id: u32, ci: CloudInitConfig) -> Result<String, St
         .map(|d| d.as_secs())
         .unwrap_or(0);
     let safe_host = cfg.name.replace(['\n', '\r'], "");
-    let meta = format!("instance-id: cero-{id}-{ts}\nlocal-hostname: {safe_host}\n");
+    let meta = format!("instance-id: thur-dev-{id}-{ts}\nlocal-hostname: {safe_host}\n");
     fs::write(work.join("meta-data"), meta).map_err(|e| e.to_string())?;
     fs::write(work.join("user-data"), render_cloudinit_user_data(&ci)).map_err(|e| e.to_string())?;
 
@@ -4160,7 +4160,7 @@ mod tests {
 
     #[test]
     fn rejects_cicustom_traversal_and_enforces_is_cdrom_only() {
-        let dir = Path::new("/var/lib/cero-ve/snippets");
+        let dir = Path::new("/var/lib/thur-dev/snippets");
         assert!(resolve_cicustom_snippet_path(dir, "/etc/shadow").is_err());
         assert!(resolve_cicustom_snippet_path(dir, "local:snippets//etc/shadow").is_err());
         assert!(resolve_cicustom_snippet_path(dir, "../secret.yaml").is_err());

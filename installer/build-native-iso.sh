@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Cero VE Native Offline SquashFS ISO Builder (100% Proxmox-free, Debian 13 + KVM/QEMU + LXC + Rust)
-VERSION="${1:-0.2.0}"
-DEB_PATH="${2:-build/cero-ve-native.deb}"
-INSTALLER_BIN="${3:-build/cero-installer}"
+# Thur-dev Offline SquashFS ISO Builder (Debian 13 + KVM/QEMU + LXC + Rust)
+VERSION="${1:-1.0.1}"
+DEB_PATH="${2:-build/thur-dev-native.deb}"
+INSTALLER_BIN="${3:-build/thur-dev-installer}"
 OUT_DIR="${4:-build}"
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -12,7 +12,7 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
-WORK_DIR=$(mktemp -d /tmp/cero-native-iso-XXXXXX)
+WORK_DIR=$(mktemp -d /tmp/thur-dev-iso-XXXXXX)
 ISO_ROOT="${WORK_DIR}/iso"
 BASE_ROOT="${WORK_DIR}/base-rootfs"
 LIVE_ROOT="${WORK_DIR}/live-rootfs"
@@ -65,7 +65,7 @@ if [ ! -f /usr/share/debootstrap/scripts/trixie ]; then
   ln -sf /usr/share/debootstrap/scripts/sid /usr/share/debootstrap/scripts/trixie
 fi
 
-echo "=== [1/4] Bootstrapping Cero VE Native Base OS (Debian 13 + KVM/QEMU + LXC, NO Proxmox) ==="
+echo "=== [1/4] Bootstrapping Thur-dev Base OS (Debian 13 + KVM/QEMU + LXC) ==="
 debootstrap --arch=amd64 trixie "$BASE_ROOT" http://deb.debian.org/debian
 cat <<'EOF' > "${BASE_ROOT}/etc/apt/sources.list"
 deb http://deb.debian.org/debian trixie main contrib non-free-firmware
@@ -73,10 +73,10 @@ deb http://deb.debian.org/debian trixie-updates main contrib non-free-firmware
 deb http://security.debian.org/debian-security trixie-security main contrib non-free-firmware
 EOF
 echo 'Acquire::ForceIPv4 "true";' > "${BASE_ROOT}/etc/apt/apt.conf.d/99force-ipv4"
-echo "cerove" > "${BASE_ROOT}/etc/hostname"
+echo "thur-dev" > "${BASE_ROOT}/etc/hostname"
 cat <<'EOF' > "${BASE_ROOT}/etc/hosts"
 127.0.0.1 localhost
-127.0.1.1 cerove.local cerove
+127.0.1.1 thur-dev.local thur-dev
 EOF
 
 mount_chroot "$BASE_ROOT"
@@ -95,29 +95,29 @@ apt-get install -y --no-install-recommends \
   smartmontools hdparm mdadm btrfs-progs xfsprogs ntfs-3g samba lzop
 
 mkdir -p /etc/ssh/sshd_config.d
-echo "PermitRootLogin yes" > /etc/ssh/sshd_config.d/99-cero-root.conf
+echo "PermitRootLogin yes" > /etc/ssh/sshd_config.d/99-thur-dev-root.conf
 CHROOT_BASE
 
-cp "$DEB_PATH" "${BASE_ROOT}/tmp/cero-ve-native.deb"
-chroot "$BASE_ROOT" /bin/bash -e <<'CHROOT_CERO'
+cp "$DEB_PATH" "${BASE_ROOT}/tmp/thur-dev-native.deb"
+chroot "$BASE_ROOT" /bin/bash -e <<'CHROOT_THUR'
 export DEBIAN_FRONTEND=noninteractive
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-apt-get install -y /tmp/cero-ve-native.deb
-rm -f /tmp/cero-ve-native.deb
+apt-get install -y /tmp/thur-dev-native.deb
+rm -f /tmp/thur-dev-native.deb
 apt-get clean
 rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
-CHROOT_CERO
+CHROOT_THUR
 
 umount_chroot "$BASE_ROOT"
 
-echo "=== [2/4] Compressing Ultra-Lightweight Base Image ==="
-mksquashfs "$BASE_ROOT" "${ISO_ROOT}/live/cero-ve-base.squashfs" -comp zstd -b 1M -noappend
+echo "=== [2/4] Compressing Base Image ==="
+mksquashfs "$BASE_ROOT" "${ISO_ROOT}/live/thur-dev-base.squashfs" -comp zstd -b 1M -noappend
 rm -rf "$BASE_ROOT"
 
 echo "=== [3/4] Bootstrapping Live Installer Environment (Graphical GUI + Rust TUI Fallback) ==="
 debootstrap --arch=amd64 trixie "$LIVE_ROOT" http://deb.debian.org/debian
 echo 'Acquire::ForceIPv4 "true";' > "${LIVE_ROOT}/etc/apt/apt.conf.d/99force-ipv4"
-echo "cero-installer" > "${LIVE_ROOT}/etc/hostname"
+echo "thur-dev-installer" > "${LIVE_ROOT}/etc/hostname"
 
 mount_chroot "$LIVE_ROOT"
 
@@ -139,33 +139,33 @@ CHROOT_LIVE
 
 umount_chroot "$LIVE_ROOT"
 
-install -m 0755 "$INSTALLER_BIN" "${LIVE_ROOT}/usr/bin/cero-installer"
+install -m 0755 "$INSTALLER_BIN" "${LIVE_ROOT}/usr/bin/thur-dev-installer"
 
-cat <<'EOF' > "${LIVE_ROOT}/usr/local/bin/cero-kiosk"
+cat <<'EOF' > "${LIVE_ROOT}/usr/local/bin/thur-dev-kiosk"
 #!/bin/sh
 openbox &
 sleep 1
 exec chromium --kiosk --no-sandbox --disable-gpu --noerrdialogs --disable-infobars \
   --disable-session-crashed-bubble --window-size=1280,800 http://127.0.0.1:8090
 EOF
-chmod 0755 "${LIVE_ROOT}/usr/local/bin/cero-kiosk"
+chmod 0755 "${LIVE_ROOT}/usr/local/bin/thur-dev-kiosk"
 
-cat <<'EOF' > "${LIVE_ROOT}/usr/local/bin/cero-installer-launch"
+cat <<'EOF' > "${LIVE_ROOT}/usr/local/bin/thur-dev-installer-launch"
 #!/bin/sh
-if grep -q 'cero_tui=1' /proc/cmdline; then
-  exec /usr/bin/cero-installer
+if grep -q 'thur_dev_tui=1' /proc/cmdline; then
+  exec /usr/bin/thur-dev-installer
 fi
-/usr/bin/cero-installer --web >/var/log/cero-installer-web.log 2>&1 &
+/usr/bin/thur-dev-installer --web >/var/log/thur-dev-installer-web.log 2>&1 &
 sleep 2
-xinit /usr/local/bin/cero-kiosk -- :0 vt1 || exec /usr/bin/cero-installer
+xinit /usr/local/bin/thur-dev-kiosk -- :0 vt1 || exec /usr/bin/thur-dev-installer
 EOF
-chmod 0755 "${LIVE_ROOT}/usr/local/bin/cero-installer-launch"
+chmod 0755 "${LIVE_ROOT}/usr/local/bin/thur-dev-installer-launch"
 
 mkdir -p "${LIVE_ROOT}/etc/systemd/system/getty@tty1.service.d"
 cat <<'EOF' > "${LIVE_ROOT}/etc/systemd/system/getty@tty1.service.d/override.conf"
 [Service]
 ExecStart=
-ExecStart=-/usr/local/bin/cero-installer-launch
+ExecStart=-/usr/local/bin/thur-dev-installer-launch
 Environment=TERM=xterm-256color
 StandardInput=tty
 StandardOutput=tty
@@ -189,19 +189,19 @@ set timeout=5
 set color_normal=light-gray/black
 set color_highlight=black/light-cyan
 
-menuentry "Install Cero VE Native (Graphical GUI Installer - Hostname: cerove)" {
+menuentry "Install Thur-dev (Graphical GUI Installer - Hostname: thur-dev)" {
     linux /live/vmlinuz boot=live quiet splash
     initrd /live/initrd.img
 }
 
-menuentry "Install Cero VE Native (Terminal TUI Installer)" {
-    linux /live/vmlinuz boot=live cero_tui=1
+menuentry "Install Thur-dev (Terminal TUI Installer)" {
+    linux /live/vmlinuz boot=live thur_dev_tui=1
     initrd /live/initrd.img
 }
 EOF
 
-OUT_ISO="${OUT_DIR}/cero-ve-native-${VERSION}-amd64.iso"
-VOL_ID=$(echo "CERO_NATIVE_${VERSION}" | tr '[:lower:]+.-' '[:upper:]___' | cut -c1-32)
+OUT_ISO="${OUT_DIR}/thur-dev-native-${VERSION}-amd64.iso"
+VOL_ID=$(echo "THUR_DEV_${VERSION}" | tr '[:lower:]+.-' '[:upper:]___' | cut -c1-32)
 
 grub-mkrescue -o "$OUT_ISO" "$ISO_ROOT" -- -volid "$VOL_ID"
 

@@ -8,7 +8,7 @@ use crate::kvm::{
 };
 use crate::storage::sanitize_filename;
 
-const SCHEDULES_FILE: &str = "/etc/cero-ve/backup-schedules.json";
+const SCHEDULES_FILE: &str = "/etc/thur-dev/backup-schedules.json";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BackupSchedule {
@@ -353,7 +353,7 @@ pub async fn create_vm_backup_opts(
         .map(|d| d.as_secs())
         .unwrap_or(0);
     let (flag, ext) = if compression == "gzip" { ("-z", "tar.gz") } else { ("--zstd", "tar.zst") };
-    let archive_name = format!("cero-backup-vm-{id}-{ts}.{ext}");
+    let archive_name = format!("thur-dev-backup-vm-{id}-{ts}.{ext}");
     let archive_path = bdir.join(&archive_name);
 
     let was_running = crate::kvm::list_vms()
@@ -370,7 +370,7 @@ pub async fn create_vm_backup_opts(
         let _ = crate::kvm::qmp_simple_action(id, "pause").await;
     }
 
-    let stage = PathBuf::from(format!("/var/tmp/cero-bak-vm-{id}-{ts}"));
+    let stage = PathBuf::from(format!("/var/tmp/thur-dev-bak-vm-{id}-{ts}"));
     let _ = fs::create_dir_all(stage.join("vms"));
     let _ = fs::create_dir_all(stage.join("images"));
     let _ = fs::copy(&cfg_path, stage.join(format!("vms/{id}.json")));
@@ -559,35 +559,35 @@ pub async fn create_ct_backup_opts(
     let mut raw_mps: Vec<(String, String)> = Vec::new();
     for l in lxc_cfg.lines() {
         let t = l.trim();
-        if t == "# cero-protection: 1" {
+        if t == "# thur-dev-protection: 1" {
             protection = true;
             continue;
         }
-        if let Some(rest) = t.strip_prefix("# cero-ctid:") {
+        if let Some(rest) = t.strip_prefix("# thur-dev-ctid:") {
             ctid_opt = rest.trim().parse::<u32>().ok();
             continue;
         }
-        if let Some(rest) = t.strip_prefix("# cero-tags:") {
+        if let Some(rest) = t.strip_prefix("# thur-dev-tags:") {
             tags = rest.trim().to_string();
             continue;
         }
-        if let Some(rest) = t.strip_prefix("# cero-dns:") {
+        if let Some(rest) = t.strip_prefix("# thur-dev-dns:") {
             dns = rest.trim().to_string();
             continue;
         }
-        if let Some(rest) = t.strip_prefix("# cero-searchdomain:") {
+        if let Some(rest) = t.strip_prefix("# thur-dev-searchdomain:") {
             searchdomain = rest.trim().to_string();
             continue;
         }
-        if let Some(rest) = t.strip_prefix("# cero-order:") {
+        if let Some(rest) = t.strip_prefix("# thur-dev-order:") {
             startup_order = rest.trim().to_string();
             continue;
         }
-        if let Some(rest) = t.strip_prefix("# cero-vlan:") {
+        if let Some(rest) = t.strip_prefix("# thur-dev-vlan:") {
             vlan = rest.trim().to_string();
             continue;
         }
-        if let Some(rest) = t.strip_prefix("# cero-rate:") {
+        if let Some(rest) = t.strip_prefix("# thur-dev-rate:") {
             rate = rest.trim().to_string();
             continue;
         }
@@ -673,7 +673,7 @@ pub async fn create_ct_backup_opts(
         if protection { "protection: 1\n" } else { "" },
         if !tags.is_empty() { format!("tags: {tags}\n") } else { String::new() },
         if !dns.is_empty() { format!("nameserver: {dns}\n") } else { String::new() },
-        if let Some(cid) = ctid_opt { format!("# cero-ctid: {cid}\n") } else { String::new() }
+        if let Some(cid) = ctid_opt { format!("# thur-dev-ctid: {cid}\n") } else { String::new() }
     );
     if !searchdomain.is_empty() {
         pct_conf.push_str(&format!("searchdomain: {searchdomain}\n"));
@@ -703,7 +703,7 @@ pub async fn create_ct_backup_opts(
     let archive_name = format!("vzdump-lxc-{clean}-{ts}.{ext}");
     let archive_path = bdir.join(&archive_name);
 
-    let meta_stage = PathBuf::from(format!("/var/tmp/cero-ctbak-meta-{clean}-{ts}"));
+    let meta_stage = PathBuf::from(format!("/var/tmp/thur-dev-ctbak-meta-{clean}-{ts}"));
     let _ = fs::create_dir_all(meta_stage.join("etc/vzdump"));
     let _ = fs::write(meta_stage.join("etc/vzdump/pct.conf"), pct_conf);
 
@@ -720,7 +720,7 @@ pub async fn create_ct_backup_opts(
     let src_root = if let Some(pid) = pid_opt {
         PathBuf::from(format!("/proc/{pid}/root"))
     } else if rootfs_path.ends_with(".raw") {
-        let mnt = PathBuf::from(format!("/var/tmp/cero-ctbak-mnt-{clean}-{ts}"));
+        let mnt = PathBuf::from(format!("/var/tmp/thur-dev-ctbak-mnt-{clean}-{ts}"));
         let _ = fs::create_dir_all(&mnt);
         let mnt_str = mnt.to_string_lossy().to_string();
         let st = tokio::process::Command::new("mount")
@@ -846,14 +846,14 @@ pub async fn restore_backup_opts_ext(
             return Err("Encrypted backup requires Backup Encryption Key configured under Datacenter -> Backup".into());
         }
         let stem_base = clean.trim_end_matches(".enc");
-        let tmp_dec = PathBuf::from(format!("/var/tmp/cero-dec-{}-{}.tmp", now_secs(), std::process::id()));
+        let tmp_dec = PathBuf::from(format!("/var/tmp/thur-dev-dec-{}-{}.tmp", now_secs(), std::process::id()));
         let out = tokio::process::Command::new("openssl")
-            .env("CERO_BAK_KEY", pass.trim())
+            .env("THUR_DEV_BAK_KEY", pass.trim())
             .args([
                 "enc", "-d", "-aes-256-cbc", "-pbkdf2",
                 "-in", &archive_path.to_string_lossy(),
                 "-out", &tmp_dec.to_string_lossy(),
-                "-pass", "env:CERO_BAK_KEY",
+                "-pass", "env:THUR_DEV_BAK_KEY",
             ])
             .output()
             .await
@@ -904,9 +904,9 @@ async fn restore_backup_from_path(
     }
 
     let zflag = if clean.ends_with(".gz") { "-z" } else { "--zstd" };
-    if clean.starts_with("cero-backup-vm-") {
+    if clean.starts_with("thur-dev-backup-vm-") {
         let ts = now_secs();
-        let stage = PathBuf::from(format!("/var/tmp/cero-vmrest-{ts}"));
+        let stage = PathBuf::from(format!("/var/tmp/thur-dev-vmrest-{ts}"));
         fs::create_dir_all(&stage).map_err(|e| format!("mkdir stage failed: {e}"))?;
         let out = tokio::process::Command::new("tar")
             .args([zflag, "-xf", &archive_path.to_string_lossy(), "-C", &stage.to_string_lossy()])
@@ -1035,7 +1035,7 @@ async fn restore_backup_from_path(
         return Ok((format!("Restored VM {new_id} ('{}') from {clean}", cfg.name), Some(new_id)));
     }
 
-    if clean.starts_with("cero-backup-ct-") {
+    if clean.starts_with("thur-dev-backup-ct-") {
         let _ = fs::create_dir_all("/var/lib/lxc");
         let out = tokio::process::Command::new("tar")
             .args(["--numeric-owner", zflag, "-xf", &archive_path.to_string_lossy(), "-C", "/var/lib/lxc"])
@@ -1070,7 +1070,7 @@ async fn restore_backup_from_path(
     let _ = fs::create_dir_all(&images_dir);
     let raw_img = images_dir.join(format!("ct-{ct_name}.raw"));
     let raw_str = raw_img.to_string_lossy().to_string();
-    let tmp_mnt = PathBuf::from(format!("/tmp/cero-restore-mnt-{ct_name}-{}", now_secs()));
+    let tmp_mnt = PathBuf::from(format!("/tmp/thur-dev-restore-mnt-{ct_name}-{}", now_secs()));
     let tmp_mnt_str = tmp_mnt.to_string_lossy().to_string();
 
     // Try extracting directly into a sized sparse ext4 .raw loop image (falls back cleanly to dir rootfs)
@@ -1258,10 +1258,10 @@ async fn restore_backup_from_path(
     if let Some(cid) = opts.target_id {
         let mut lines: Vec<String> = cfg
             .lines()
-            .filter(|l| !l.trim().starts_with("# cero-ctid:") && !l.trim().starts_with("lxc.net.0.veth.pair"))
+            .filter(|l| !l.trim().starts_with("# thur-dev-ctid:") && !l.trim().starts_with("lxc.net.0.veth.pair"))
             .map(String::from)
             .collect();
-        lines.push(format!("# cero-ctid: {cid}"));
+        lines.push(format!("# thur-dev-ctid: {cid}"));
         lines.push(format!("lxc.net.0.veth.pair = veth{cid}i0"));
         cfg = format!("{}\n", lines.join("\n"));
     }
@@ -1279,7 +1279,7 @@ async fn restore_backup_from_path(
     }
     let restored_ctid = cfg
         .lines()
-        .find_map(|l| l.trim().strip_prefix("# cero-ctid:").and_then(|v| v.trim().parse::<u32>().ok()))
+        .find_map(|l| l.trim().strip_prefix("# thur-dev-ctid:").and_then(|v| v.trim().parse::<u32>().ok()))
         .or(opts.target_id);
     fs::write(ct_dir.join("config"), cfg).map_err(|e| format!("write lxc config failed: {e}"))?;
 
@@ -1317,7 +1317,7 @@ async fn peek_vzdump_pct_conf(archive_path: &Path) -> Option<String> {
 fn pack_dir_into_raw(src_dir: &Path, raw_img: &Path, size_gb: u64) -> Result<bool, String> {
     let raw_str = raw_img.to_string_lossy().to_string();
     let src_str = src_dir.to_string_lossy().to_string();
-    let tmp_mnt = format!("/tmp/cero-pack-mnt-{}", now_secs());
+    let tmp_mnt = format!("/tmp/thur-dev-pack-mnt-{}", now_secs());
     let _ = fs::create_dir_all(&tmp_mnt);
     let _ = std::process::Command::new("modprobe").arg("loop").status();
     let alloc_gb = size_gb.clamp(1, 4096);
@@ -1440,7 +1440,7 @@ pub fn build_lxc_config_from_pct(ct_name: &str, pct_conf: &str) -> String {
 
     for line in pct_conf.lines() {
         let line = line.trim();
-        if let Some(rest) = line.strip_prefix("# cero-ctid:") {
+        if let Some(rest) = line.strip_prefix("# thur-dev-ctid:") {
             ctid_hint = rest.trim().parse::<u32>().ok();
             continue;
         }
@@ -1528,7 +1528,7 @@ pub fn build_lxc_config_from_pct(ct_name: &str, pct_conf: &str) -> String {
                             if let Some(ip) = ip4 { extra_nets.push(format!("lxc.net.{idx}.ipv4.address = {ip}")); }
                             if let Some(gw) = gw4 { extra_nets.push(format!("lxc.net.{idx}.ipv4.gateway = {gw}")); }
                             if let Some(mac) = hw { extra_nets.push(format!("lxc.net.{idx}.hwaddr = {mac}")); }
-                            if let Some(tg) = tag_v { extra_nets.push(format!("# cero-net{idx}-vlan: {tg}")); }
+                            if let Some(tg) = tag_v { extra_nets.push(format!("# thur-dev-net{idx}-vlan: {tg}")); }
                         }
                     }
                 }
@@ -1618,10 +1618,10 @@ pub fn build_lxc_config_from_pct(ct_name: &str, pct_conf: &str) -> String {
         cfg.push_str(&format!("lxc.net.0.hwaddr = {mac}\n"));
     }
     if let Some(v) = vlan_tag {
-        cfg.push_str(&format!("# cero-vlan: {v}\n"));
+        cfg.push_str(&format!("# thur-dev-vlan: {v}\n"));
     }
     if let Some(r) = rate_mbps {
-        cfg.push_str(&format!("# cero-rate: {r}\n"));
+        cfg.push_str(&format!("# thur-dev-rate: {r}\n"));
     }
     if let Some(sw) = swap_mb {
         cfg.push_str(&format!("lxc.cgroup2.memory.swap.max = {sw}M\n"));
@@ -1633,28 +1633,28 @@ pub fn build_lxc_config_from_pct(ct_name: &str, pct_conf: &str) -> String {
         cfg.push_str("lxc.idmap = u 0 100000 65536\nlxc.idmap = g 0 100000 65536\n");
     }
     if protection {
-        cfg.push_str("# cero-protection: 1\n");
+        cfg.push_str("# thur-dev-protection: 1\n");
     }
     if !tags_hint.is_empty() {
-        cfg.push_str(&format!("# cero-tags: {tags_hint}\n"));
+        cfg.push_str(&format!("# thur-dev-tags: {tags_hint}\n"));
     }
     if let Some(cid) = ctid_hint {
-        cfg.push_str(&format!("# cero-ctid: {cid}\nlxc.net.0.veth.pair = veth{cid}i0\n"));
+        cfg.push_str(&format!("# thur-dev-ctid: {cid}\nlxc.net.0.veth.pair = veth{cid}i0\n"));
     }
     if !dns_hint.is_empty() {
-        cfg.push_str(&format!("# cero-dns: {dns_hint}\n"));
+        cfg.push_str(&format!("# thur-dev-dns: {dns_hint}\n"));
     }
     if !searchdomain_hint.is_empty() {
-        cfg.push_str(&format!("# cero-searchdomain: {searchdomain_hint}\n"));
+        cfg.push_str(&format!("# thur-dev-searchdomain: {searchdomain_hint}\n"));
     }
     if let Some(ord) = startup_order {
-        cfg.push_str(&format!("# cero-order: {ord}\n"));
+        cfg.push_str(&format!("# thur-dev-order: {ord}\n"));
     }
     if nesting {
         cfg.push_str("lxc.apparmor.allow_nesting = 1\n");
     }
     if keyctl {
-        cfg.push_str("# cero-features-keyctl: 1\n");
+        cfg.push_str("# thur-dev-features-keyctl: 1\n");
     }
     if fuse {
         cfg.push_str("lxc.cgroup2.devices.allow = c 10:229 rwm\nlxc.mount.entry = /dev/fuse dev/fuse none bind,optional,create=file\n");
@@ -1859,7 +1859,7 @@ pub fn list_schedules() -> Vec<BackupSchedule> {
 }
 
 fn save_schedules(list: &[BackupSchedule]) -> Result<(), String> {
-    let _ = fs::create_dir_all("/etc/cero-ve");
+    let _ = fs::create_dir_all("/etc/thur-dev");
     let json = serde_json::to_string_pretty(list).map_err(|e| e.to_string())?;
     fs::write(SCHEDULES_FILE, json).map_err(|e| e.to_string())
 }
@@ -1978,10 +1978,10 @@ async fn execute_schedule(sched: &BackupSchedule, rcfg: &RemoteBackupConfig) -> 
             }
             if let Ok(all) = list_backups_in(st) {
                 let p_vzdump = format!("vzdump-lxc-{ct}-");
-                let p_cero = format!("cero-backup-ct-{ct}-");
+                let p_thur = format!("thur-dev-backup-ct-{ct}-");
                 let matching: Vec<_> = all
                     .into_iter()
-                    .filter(|b| b.name.starts_with(&p_vzdump) || b.name.starts_with(&p_cero))
+                    .filter(|b| b.name.starts_with(&p_vzdump) || b.name.starts_with(&p_thur))
                     .collect();
                 let to_del = select_gfs_to_delete_ext(
                     &matching,
@@ -2018,7 +2018,7 @@ async fn execute_schedule(sched: &BackupSchedule, rcfg: &RemoteBackupConfig) -> 
                 Err(e) => errors.push(format!("VM {vmid}: {e}")),
             }
             if let Ok(all) = list_backups_in(st) {
-                let prefix = format!("cero-backup-vm-{vmid}-");
+                let prefix = format!("thur-dev-backup-vm-{vmid}-");
                 let matching: Vec<_> = all
                     .into_iter()
                     .filter(|b| b.name.starts_with(&prefix))
@@ -2090,7 +2090,7 @@ pub async fn run_due_schedules() {
     let now = now_secs();
     let local_host = fs::read_to_string("/etc/hostname")
         .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "cerove".into());
+        .unwrap_or_else(|_| "thur-dev".into());
     let mut changed = false;
     let rcfg = get_remote_backup_config();
     for sched in &mut list {
@@ -2122,7 +2122,7 @@ pub async fn restore_proxmox_vma(
 ) -> Result<String, String> {
     ensure_dirs()?;
     let ts = now_secs();
-    let work = PathBuf::from(format!("/tmp/cero-vma-{ts}"));
+    let work = PathBuf::from(format!("/tmp/thur-dev-vma-{ts}"));
     fs::create_dir_all(&work).map_err(|e| e.to_string())?;
     let vma_file = if filename.ends_with(".zst") {
         let p = work.join("image.vma");
@@ -2443,7 +2443,7 @@ fn parse_vma_qemu_conf(vmid: u32, filename: &str, conf: &str, disk_bytes: u64) -
     }
 }
 
-const REMOTE_BACKUP_FILE: &str = "/etc/cero-ve/remote-backup.json";
+const REMOTE_BACKUP_FILE: &str = "/etc/thur-dev/remote-backup.json";
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct RemoteBackupConfig {
@@ -2492,12 +2492,12 @@ pub async fn encrypt_backup_in(storage: Option<&str>, name: &str) -> Result<Stri
     let enc_name = format!("{clean}.enc");
     let dst = dir.join(&enc_name);
     let out = tokio::process::Command::new("openssl")
-        .env("CERO_BAK_KEY", cfg.encryption_key.trim())
+        .env("THUR_DEV_BAK_KEY", cfg.encryption_key.trim())
         .args([
             "enc", "-aes-256-cbc", "-pbkdf2", "-salt",
             "-in", &src.to_string_lossy(),
             "-out", &dst.to_string_lossy(),
-            "-pass", "env:CERO_BAK_KEY",
+            "-pass", "env:THUR_DEV_BAK_KEY",
         ])
         .output()
         .await
@@ -2654,7 +2654,7 @@ mod tests {
 
     #[test]
     fn extracts_minimal_proxmox_vma_header_and_extent() {
-        let dir = std::env::temp_dir().join("cero_vma_unit_test");
+        let dir = std::env::temp_dir().join("thur_dev_vma_unit_test");
         let _ = fs::create_dir_all(&dir);
         let vma = dir.join("test.vma");
         let raw = dir.join("disk.raw");
@@ -2682,7 +2682,7 @@ mod tests {
         ext[6..8].copy_from_slice(&1u16.to_be_bytes());
         ext[40..42].copy_from_slice(&1u16.to_be_bytes()); // mask bit 0 at blockinfo[0]
         ext[43] = 1; // dev_id = 1
-        ext[512..516].copy_from_slice(b"CERO");
+        ext[512..516].copy_from_slice(b"THUR");
 
         let mut bytes = hdr;
         bytes.extend_from_slice(&ext);
@@ -2692,7 +2692,7 @@ mod tests {
         assert!(conf.contains("name: migrated-win"));
         assert!(sz >= 4096);
         let disk_head = fs::read(&raw).unwrap();
-        assert_eq!(&disk_head[0..4], b"CERO");
+        assert_eq!(&disk_head[0..4], b"THUR");
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -2700,17 +2700,17 @@ mod tests {
     fn preserves_pct_protection_tags_and_enforces_backup_lock() {
         let cfg = build_lxc_config_from_pct(
             "app1",
-            "arch: amd64\ncores: 2\nmemory: 1024\nunprivileged: 1\nprotection: 1\ntags: prod;web\n# cero-ctid: 105\nnet0: name=eth0,bridge=vmbr0,ip=10.0.0.5/24,ip6=fd00::5/64,tag=20,rate=50\n",
+            "arch: amd64\ncores: 2\nmemory: 1024\nunprivileged: 1\nprotection: 1\ntags: prod;web\n# thur-dev-ctid: 105\nnet0: name=eth0,bridge=vmbr0,ip=10.0.0.5/24,ip6=fd00::5/64,tag=20,rate=50\n",
         );
         assert!(cfg.contains("lxc.idmap = u 0 100000 65536"));
-        assert!(cfg.contains("# cero-protection: 1"));
-        assert!(cfg.contains("# cero-tags: prod,web"));
-        assert!(cfg.contains("# cero-ctid: 105"));
+        assert!(cfg.contains("# thur-dev-protection: 1"));
+        assert!(cfg.contains("# thur-dev-tags: prod,web"));
+        assert!(cfg.contains("# thur-dev-ctid: 105"));
         assert!(cfg.contains("lxc.net.0.ipv6.address = fd00::5/64"));
-        assert!(cfg.contains("# cero-vlan: 20"));
-        assert!(cfg.contains("# cero-rate: 50"));
+        assert!(cfg.contains("# thur-dev-vlan: 20"));
+        assert!(cfg.contains("# thur-dev-rate: 50"));
 
-        let dir = std::env::temp_dir().join("cero_bak_protect_test");
+        let dir = std::env::temp_dir().join("thur_dev_bak_protect_test");
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("test-bak.tar.zst"), b"dummy").unwrap();

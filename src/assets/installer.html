@@ -3,17 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cero VE Installer</title>
+    <title>Thur-dev Installer</title>
     <style>
       :root {
-        --navy: #090d16;
-        --surface: #101624;
-        --surface-alt: #172034;
-        --border: #232e47;
-        --indigo: #5b6ef5;
-        --teal: #17e8c4;
-        --paper: #f5f7fa;
-        --slate: #8b96af;
+        --navy: #111417;
+        --surface: #181c20;
+        --surface-alt: #20262b;
+        --border: #2b333a;
+        --indigo: #10b981;
+        --teal: #10b981;
+        --paper: #ebf0ee;
+        --slate: #9aa6a0;
         --danger: #f87171;
         --danger-bg: rgba(248, 113, 113, 0.14);
       }
@@ -179,8 +179,14 @@
     <div class="shell">
       <aside class="rail">
         <div class="brand">
-          <img src="/logo.png" alt="CeroSphere" />
-          <div class="brand-text"><strong>cero</strong><span>ve</span></div>
+          <svg viewBox="0 0 28 24" width="26" height="22" aria-hidden="true">
+            <rect x="2" y="2" width="24" height="8.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+            <rect x="2" y="13.5" width="24" height="8.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+            <circle cx="7" cy="6.25" r="1.6" fill="var(--teal)" />
+            <circle cx="7" cy="17.75" r="1.6" fill="var(--teal)" />
+            <path d="M12 6.25h9M12 17.75h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.65" />
+          </svg>
+          <div class="brand-text"><strong>Thur</strong><span>-dev</span></div>
         </div>
         <div class="step-list">
           <div class="step-item active" data-rail="1">1. Welcome</div>
@@ -188,15 +194,15 @@
           <div class="step-item" data-rail="3">3. Root &amp; Network</div>
           <div class="step-item" data-rail="4">4. Install</div>
         </div>
-        <div class="rail-foot">CEROSPHERE NATIVE RUST<br />Debian 13 Trixie</div>
+        <div class="rail-foot">THUR-DEV NATIVE RUST<br />Debian 13 Trixie</div>
       </aside>
 
       <main class="content">
         <section id="pane-1">
-          <h1>Welcome to Cero VE Native Installer</h1>
+          <h1>Welcome to Thur-dev Installer</h1>
           <p class="sub">100% Rust lightweight hypervisor (KVM/QEMU + LXC) with offline SquashFS installation.</p>
           <ul class="info-list">
-            <li><span>Fixed Hostname</span><strong id="info-host">cerove</strong></li>
+            <li><span>Fixed Hostname</span><strong id="info-host">thur-dev</strong></li>
             <li><span>Detected Network Interface</span><strong id="info-nic">detecting...</strong></li>
             <li><span>Boot Mode</span><strong id="info-boot">detecting...</strong></li>
             <li><span>Web UI Port</span><strong>http://&lt;IP&gt;:8006</strong></li>
@@ -254,8 +260,8 @@
         </section>
 
         <section id="pane-4" hidden>
-          <h1 id="install-title">Ready to Install Cero VE</h1>
-          <p class="sub" id="install-sub">Review your settings and click Install to write Cero VE to disk.</p>
+          <h1 id="install-title">Ready to Install Thur-dev</h1>
+          <p class="sub" id="install-sub">Review your settings and click Install to write Thur-dev to disk.</p>
 
           <ul class="info-list" id="summary-list"></ul>
 
@@ -274,14 +280,14 @@
           <button type="button" class="secondary" id="back-btn" hidden>Back</button>
           <div style="flex:1"></div>
           <button type="button" class="primary" id="next-btn">Next</button>
-          <button type="button" class="primary" id="install-btn" hidden>Install Cero VE</button>
+          <button type="button" class="primary" id="install-btn" hidden>Install Thur-dev</button>
           <button type="button" class="primary" id="reboot-btn" hidden>Reboot Now</button>
         </div>
       </main>
     </div>
 
     <script>
-      const state = { step: 1, disks: [], selectedDisk: "", nic: "enp0s3", hostname: "cerove", netMode: "dhcp", installing: false };
+      const state = { step: 1, disks: [], selectedDisk: "", nic: "enp0s3", hostname: "thur-dev", netMode: "dhcp", installing: false };
       const $ = (s) => document.querySelector(s);
 
       function showStep(n) {
@@ -312,7 +318,7 @@
         const info = await fetch("/api/info").then((r) => r.json());
         state.disks = info.disks || [];
         state.nic = info.nic || "enp0s3";
-        state.hostname = info.hostname || "cerove";
+        state.hostname = info.hostname || "thur-dev";
         $("#info-host").textContent = state.hostname;
         $("#info-nic").textContent = state.nic;
         $("#info-boot").textContent = info.uefi ? "UEFI" : "Legacy BIOS";
@@ -384,7 +390,7 @@
         $("#install-btn").hidden = true;
         $("#summary-list").hidden = true;
         $("#progress-area").hidden = false;
-        $("#install-title").textContent = "Installing Cero VE Native...";
+        $("#install-title").textContent = "Installing Thur-dev...";
         $("#install-sub").textContent = "Writing offline SquashFS image to disk (~2 minutes).";
 
         const res = await fetch("/api/install", {

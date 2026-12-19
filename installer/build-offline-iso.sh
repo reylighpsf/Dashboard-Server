@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Cero VE Pro Offline SquashFS ISO Builder (Debian 13 Trixie + PVE 9 + Rust TUI Installer)
-VERSION="${1:-0.1.0}"
-DEB_PATH="${2:-build/cero-ve.deb}"
-INSTALLER_BIN="${3:-build/cero-installer}"
+# Thur-dev Offline SquashFS ISO Builder (Debian 13 Trixie + PVE 9 + Rust TUI Installer)
+VERSION="${1:-1.0.1}"
+DEB_PATH="${2:-build/thur-dev-native.deb}"
+INSTALLER_BIN="${3:-build/thur-dev-installer}"
 OUT_DIR="${4:-build}"
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -19,7 +19,7 @@ for f in "$DEB_PATH" "$INSTALLER_BIN"; do
   fi
 done
 
-WORK_DIR=$(mktemp -d /tmp/cero-iso-XXXXXX)
+WORK_DIR=$(mktemp -d /tmp/thur-dev-iso-XXXXXX)
 ISO_ROOT="${WORK_DIR}/iso"
 BASE_ROOT="${WORK_DIR}/base-rootfs"
 LIVE_ROOT="${WORK_DIR}/live-rootfs"
@@ -69,17 +69,17 @@ umount_chroot() {
   umount -lf "$root" 2>/dev/null || true
 }
 
-echo "=== [1/4] Bootstrapping Cero VE Base OS (Debian 13 Trixie + PVE 9) ==="
+echo "=== [1/4] Bootstrapping Thur-dev Base OS (Debian 13 Trixie + PVE 9) ==="
 if [ ! -f /usr/share/debootstrap/scripts/trixie ]; then
   ln -sf /usr/share/debootstrap/scripts/sid /usr/share/debootstrap/scripts/trixie
 fi
 debootstrap --arch=amd64 trixie "$BASE_ROOT" http://deb.debian.org/debian
 
 echo 'Acquire::ForceIPv4 "true";' > "${BASE_ROOT}/etc/apt/apt.conf.d/99force-ipv4"
-echo "cerove" > "${BASE_ROOT}/etc/hostname"
+echo "thur-dev" > "${BASE_ROOT}/etc/hostname"
 cat <<'EOF' > "${BASE_ROOT}/etc/hosts"
 127.0.0.1 localhost
-127.0.1.1 cerove.local cerove
+127.0.1.1 thur-dev.local thur-dev
 EOF
 
 mount_chroot "$BASE_ROOT"
@@ -100,7 +100,7 @@ echo "postfix postfix/main_mailer_type select No configuration" | debconf-set-se
 curl -fsSL https://enterprise.proxmox.com/debian/proxmox-archive-keyring-trixie.gpg \
   -o /usr/share/keyrings/proxmox-archive-keyring.gpg
 
-cat <<'SRC' > /etc/apt/sources.list.d/cero-ve-pve.sources
+cat <<'SRC' > /etc/apt/sources.list.d/thur-dev-pve.sources
 Types: deb
 URIs: http://download.proxmox.com/debian/pve
 Suites: trixie
@@ -114,28 +114,28 @@ apt-get install -y proxmox-ve postfix open-iscsi
 
 apt-get remove -y os-prober || true
 mkdir -p /etc/ssh/sshd_config.d
-echo "PermitRootLogin yes" > /etc/ssh/sshd_config.d/99-cero-root.conf
+echo "PermitRootLogin yes" > /etc/ssh/sshd_config.d/99-thur-dev-root.conf
 CHROOT_BASE
 
-cp "$DEB_PATH" "${BASE_ROOT}/tmp/cero-ve.deb"
-chroot "$BASE_ROOT" /bin/bash -e <<'CHROOT_CERO'
+cp "$DEB_PATH" "${BASE_ROOT}/tmp/thur-dev.deb"
+chroot "$BASE_ROOT" /bin/bash -e <<'CHROOT_THUR'
 export DEBIAN_FRONTEND=noninteractive
-apt-get install -y /tmp/cero-ve.deb
-rm -f /tmp/cero-ve.deb
+apt-get install -y /tmp/thur-dev.deb
+rm -f /tmp/thur-dev.deb
 apt-get clean
 rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
-CHROOT_CERO
+CHROOT_THUR
 
 umount_chroot "$BASE_ROOT"
 
-echo "=== [2/4] Compressing Offline Base Image (cero-ve-base.squashfs) ==="
-mksquashfs "$BASE_ROOT" "${ISO_ROOT}/live/cero-ve-base.squashfs" -comp zstd -b 1M -noappend
+echo "=== [2/4] Compressing Offline Base Image (thur-dev-base.squashfs) ==="
+mksquashfs "$BASE_ROOT" "${ISO_ROOT}/live/thur-dev-base.squashfs" -comp zstd -b 1M -noappend
 rm -rf "$BASE_ROOT"
 
 echo "=== [3/4] Bootstrapping Live Installer Environment (Rust TUI) ==="
 debootstrap --arch=amd64 trixie "$LIVE_ROOT" http://deb.debian.org/debian
 echo 'Acquire::ForceIPv4 "true";' > "${LIVE_ROOT}/etc/apt/apt.conf.d/99force-ipv4"
-echo "cero-installer" > "${LIVE_ROOT}/etc/hostname"
+echo "thur-dev-installer" > "${LIVE_ROOT}/etc/hostname"
 
 mount_chroot "$LIVE_ROOT"
 
@@ -155,12 +155,12 @@ CHROOT_LIVE
 
 umount_chroot "$LIVE_ROOT"
 
-install -m 0755 "$INSTALLER_BIN" "${LIVE_ROOT}/usr/bin/cero-installer"
+install -m 0755 "$INSTALLER_BIN" "${LIVE_ROOT}/usr/bin/thur-dev-installer"
 mkdir -p "${LIVE_ROOT}/etc/systemd/system/getty@tty1.service.d"
 cat <<'EOF' > "${LIVE_ROOT}/etc/systemd/system/getty@tty1.service.d/override.conf"
 [Service]
 ExecStart=
-ExecStart=-/usr/bin/cero-installer
+ExecStart=-/usr/bin/thur-dev-installer
 Environment=TERM=xterm-256color
 StandardInput=tty
 StandardOutput=tty
@@ -185,19 +185,19 @@ set timeout=5
 set color_normal=light-gray/black
 set color_highlight=black/light-cyan
 
-menuentry "Install Cero VE (Offline Rust Installer - Hostname: cerove)" {
+menuentry "Install Thur-dev (Offline Rust Installer - Hostname: thur-dev)" {
     linux /live/vmlinuz boot=live quiet splash
     initrd /live/initrd.img
 }
 
-menuentry "Install Cero VE (Verbose Debug Mode)" {
+menuentry "Install Thur-dev (Verbose Debug Mode)" {
     linux /live/vmlinuz boot=live
     initrd /live/initrd.img
 }
 EOF
 
-OUT_ISO="${OUT_DIR}/cero-ve-${VERSION}-amd64.iso"
-VOL_ID=$(echo "CERO_VE_${VERSION}" | tr '[:lower:]+.-' '[:upper:]___' | cut -c1-32)
+OUT_ISO="${OUT_DIR}/thur-dev-${VERSION}-amd64.iso"
+VOL_ID=$(echo "THUR_DEV_${VERSION}" | tr '[:lower:]+.-' '[:upper:]___' | cut -c1-32)
 
 grub-mkrescue -o "$OUT_ISO" "$ISO_ROOT" -- -volid "$VOL_ID"
 

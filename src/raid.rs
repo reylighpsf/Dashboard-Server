@@ -6,7 +6,7 @@ use std::process::Command;
 use crate::kvm::sanitize_tag;
 use crate::storage_pools::{add_pool, list_zfs_pools, AddPoolRequest, StoragePool};
 
-const SPINDOWN_FILE: &str = "/etc/cero-ve/spindown.json";
+const SPINDOWN_FILE: &str = "/etc/thur-dev/spindown.json";
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PhysicalDiskView {
@@ -151,7 +151,7 @@ fn load_spindown_map() -> HashMap<String, u32> {
 }
 
 fn save_spindown_map(map: &HashMap<String, u32>) {
-    let _ = fs::create_dir_all("/etc/cero-ve");
+    let _ = fs::create_dir_all("/etc/thur-dev");
     if let Ok(json) = serde_json::to_string_pretty(map) {
         let _ = fs::write(SPINDOWN_FILE, json);
     }
@@ -313,7 +313,7 @@ pub fn mount_physical_disk(
 ) -> Result<Option<StoragePool>, String> {
     let dev = validate_dev_path(device)?;
     let id = sanitize_tag(label)?;
-    let mp = format!("/mnt/cero-disks/{id}");
+    let mp = format!("/mnt/thur-dev-disks/{id}");
     fs::create_dir_all(&mp).map_err(|e| e.to_string())?;
 
     let out = Command::new("mount")

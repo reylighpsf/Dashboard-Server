@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fathur-dev</title>
+    <title>Thur-dev</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23181C20'/%3E%3Crect x='5' y='6' width='18' height='6' rx='2' fill='%232B333A' stroke='%239AA6A0' stroke-width='1.2'/%3E%3Crect x='5' y='16' width='18' height='6' rx='2' fill='%232B333A' stroke='%239AA6A0' stroke-width='1.2'/%3E%3Ccircle cx='9' cy='9' r='1.5' fill='%2310B981'/%3E%3Ccircle cx='9' cy='19' r='1.5' fill='%2310B981'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/assets/app.css" />
   </head>
@@ -19,9 +19,9 @@
               <circle cx="7" cy="17.75" r="1.6" fill="var(--accent)" />
               <path d="M12 6.25h9M12 17.75h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.65" />
             </svg>
-            <span class="brand-name"><strong>fathur</strong><span>-dev</span></span>
+            <span class="brand-name"><strong>Thur</strong><span>-dev</span></span>
           </div>
-          <h1 class="login-title">fathur-dev Login</h1>
+          <h1 class="login-title">Thur-dev Login</h1>
         </div>
         <div class="login-body">
           <div class="login-row">
@@ -71,7 +71,7 @@
               <circle cx="7" cy="17.75" r="1.6" fill="var(--accent)" />
               <path d="M12 6.25h9M12 17.75h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.65" />
             </svg>
-            <span class="brand-name"><strong>fathur</strong><span>-dev</span></span>
+            <span class="brand-name"><strong>Thur</strong><span>-dev</span></span>
             <span class="version-tag">v1.0.1</span>
           </div>
           <div class="pve-search">
@@ -84,7 +84,7 @@
           <button type="button" class="btn-primary btn-sm" id="open-vm-modal-btn">Create VM</button>
           <button type="button" class="btn-secondary btn-sm" id="open-ct-modal-btn">Create CT</button>
           <button type="button" class="btn-secondary btn-sm" id="topbar-tasks-btn" aria-expanded="false">Tasks <span class="task-count-pill" id="topbar-tasks-count" hidden>0</span></button>
-          <span class="user-pill" id="user-pill">root@fathur-dev</span>
+          <span class="user-pill" id="user-pill">root@Thur-dev</span>
           <button type="button" class="btn-secondary btn-sm" id="logout-btn">Logout</button>
         </div>
       </header>
@@ -317,7 +317,7 @@
         </div>
         <div class="wiz-panel" data-ctwiz-panel="5" hidden>
           <div class="field-row">
-            <div class="field-group"><label for="ct-net-mode">Network Mode</label><select id="ct-net-mode" name="net_mode"><option value="bridge">Bridge (LAN)</option><option value="nat">NAT (ceronat0)</option><option value="none">None (No NIC)</option></select></div>
+            <div class="field-group"><label for="ct-net-mode">Network Mode</label><select id="ct-net-mode" name="net_mode"><option value="bridge">Bridge (LAN)</option><option value="nat">NAT (thurnat0)</option><option value="none">None (No NIC)</option></select></div>
             <div class="field-group"><label for="ct-bridge">Bridge</label><select id="ct-bridge" name="bridge"></select></div>
             <div class="field-group"><label for="ct-vlan">VLAN Tag</label><input id="ct-vlan" name="vlan" type="number" min="1" max="4094" placeholder="no VLAN" /></div>
             <div class="field-group"><label for="ct-mac">MAC Address</label><input id="ct-mac" name="mac_addr" placeholder="auto" /></div>
@@ -618,7 +618,7 @@
           <div class="field-group"><label for="fwem-port">Dest Port(s)</label><input id="fwem-port" name="port" placeholder="80,443 or any" /></div>
         </div>
         <div class="field-row">
-          <div class="field-group"><label for="fwem-macro">Macro (opt.)</label><select id="fwem-macro" name="macro_name"><option value="">None (Manual)</option><option value="SSH">SSH (22/tcp)</option><option value="HTTP">HTTP (80/tcp)</option><option value="HTTPS">HTTPS (443/tcp)</option><option value="HTTP_HTTPS">HTTP+HTTPS</option><option value="Ping">Ping (ICMP/v6)</option><option value="DNS">DNS (53/tcp+udp)</option><option value="CeroVE">fathur-dev (8006/tcp)</option><option value="SMB">SMB (445/tcp)</option><option value="NFS">NFS (2049/tcp)</option><option value="NTP">NTP (123/udp)</option><option value="SMTP">SMTP (25,465,587)</option></select></div>
+          <div class="field-group"><label for="fwem-macro">Macro (opt.)</label><select id="fwem-macro" name="macro_name"><option value="">None (Manual)</option><option value="SSH">SSH (22/tcp)</option><option value="HTTP">HTTP (80/tcp)</option><option value="HTTPS">HTTPS (443/tcp)</option><option value="HTTP_HTTPS">HTTP+HTTPS</option><option value="Ping">Ping (ICMP/v6)</option><option value="DNS">DNS (53/tcp+udp)</option><option value="ThurDev">Thur-dev (8006/tcp)</option><option value="SMB">SMB (445/tcp)</option><option value="NFS">NFS (2049/tcp)</option><option value="NTP">NTP (123/udp)</option><option value="SMTP">SMTP (25,465,587)</option></select></div>
           <div class="field-group"><label for="fwem-sg">Security Group (opt.)</label><select id="fwem-sg" name="security_group"><option value="">Manual Proto/Port</option></select></div>
           <div class="field-group"><label for="fwem-log">Log Level</label><select id="fwem-log" name="log_level"><option value="nolog">nolog</option><option value="info">info</option><option value="warning">warning</option></select></div>
           <div class="field-group"><label for="fwem-cmt">Comment</label><input id="fwem-cmt" name="comment" /></div>
@@ -632,21 +632,21 @@
     </dialog>
 
     <!-- Reusable Confirm / Prompt / Alert Dialog (Replaces native window dialogs) -->
-    <dialog class="modal" id="cero-dialog" aria-labelledby="cero-dialog-title">
-      <form method="dialog" class="modal-card" id="cero-dialog-form">
+    <dialog class="modal" id="thur-dialog" aria-labelledby="thur-dialog-title">
+      <form method="dialog" class="modal-card" id="thur-dialog-form">
         <div class="modal-header">
-          <h2 id="cero-dialog-title">Confirm</h2>
-          <button type="button" class="icon-btn" id="cero-dialog-x" aria-label="Close">&times;</button>
+          <h2 id="thur-dialog-title">Confirm</h2>
+          <button type="button" class="icon-btn" id="thur-dialog-x" aria-label="Close">&times;</button>
         </div>
-        <p id="cero-dialog-msg" style="margin:0;white-space:pre-wrap;"></p>
-        <div class="field-group" id="cero-dialog-input-wrap" hidden>
-          <label for="cero-dialog-input" id="cero-dialog-input-lbl">Value</label>
-          <input id="cero-dialog-input" type="text" autocomplete="off" />
+        <p id="thur-dialog-msg" style="margin:0;white-space:pre-wrap;"></p>
+        <div class="field-group" id="thur-dialog-input-wrap" hidden>
+          <label for="thur-dialog-input" id="thur-dialog-input-lbl">Value</label>
+          <input id="thur-dialog-input" type="text" autocomplete="off" />
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-secondary" id="cero-dialog-cancel">Cancel</button>
+          <button type="button" class="btn-secondary" id="thur-dialog-cancel">Cancel</button>
           <div class="spacer"></div>
-          <button type="submit" class="btn-primary" id="cero-dialog-ok">OK</button>
+          <button type="submit" class="btn-primary" id="thur-dialog-ok">OK</button>
         </div>
       </form>
     </dialog>

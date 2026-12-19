@@ -15,7 +15,7 @@
   --radius-panel: 10px;
   --radius-modal: 12px;
 
-  /* fathur-dev Dark Palette: Graphite / Charcoal + Emerald Green */
+  /* Thur-dev Dark Palette: Graphite / Charcoal + Emerald Green */
   --bg: #111417;
   --surface: #181c20;
   --surface-alt: #20262b;
@@ -1786,7 +1786,7 @@ tr[data-task-view]:hover td {
 
 /* RBAC Visibility Rules */
 body.role-auditor .btn-danger,
-body.role-auditor button[type="submit"]:not(#login-form button):not(#cero-dialog button),
+body.role-auditor button[type="submit"]:not(#login-form button):not(#thur-dialog button),
 body.role-auditor form.drawer-form,
 body.role-auditor [data-open-bulk],
 body.role-auditor [data-node-power],

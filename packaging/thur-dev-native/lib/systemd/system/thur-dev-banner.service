@@ -1,0 +1,12 @@
+[Unit]
+Description=Thur-dev Login Console Banner
+After=network-online.target
+Wants=network-online.target
+Before=getty@tty1.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/thur-dev-banner
+
+[Install]
+WantedBy=multi-user.target

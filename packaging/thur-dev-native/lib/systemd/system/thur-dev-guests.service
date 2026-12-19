@@ -1,0 +1,15 @@
+[Unit]
+Description=Thur-dev Guest Auto-Start and Graceful Shutdown
+After=network-online.target remote-fs.target zfs.target thur-dev-daemon.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+KillMode=process
+ExecStart=/usr/bin/thur-dev-guests start
+ExecStop=/usr/bin/thur-dev-guests stop
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target

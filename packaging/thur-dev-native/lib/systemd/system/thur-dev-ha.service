@@ -1,0 +1,13 @@
+[Unit]
+Description=Thur-dev High Availability Watchdog
+After=network-online.target thur-dev-daemon.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/thur-dev-ha
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

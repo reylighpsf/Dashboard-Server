@@ -151,7 +151,7 @@ const FW_MACROS = [
   ["HTTP_HTTPS", "HTTP+HTTPS (80,443)"],
   ["Ping", "Ping (ICMP/v6)"],
   ["DNS", "DNS (53/tcp+udp)"],
-  ["CeroVE", "fathur-dev (8006/tcp)"],
+  ["ThurDev", "Thur-dev (8006/tcp)"],
   ["SMB", "SMB (445/tcp)"],
   ["NFS", "NFS (2049/tcp)"],
   ["NTP", "NTP (123/udp)"],
@@ -270,21 +270,21 @@ function esc(s) {
     .replaceAll("'", "&#39;");
 }
 
-function openCeroDialog({ title = "Confirm", message = "", mode = "confirm", defaultValue = "", inputLabel = "Value" }) {
-  const dlg = $("#cero-dialog");
+function openThurDialog({ title = "Confirm", message = "", mode = "confirm", defaultValue = "", inputLabel = "Value" }) {
+  const dlg = $("#thur-dialog");
   if (!dlg) {
     if (mode === "alert") return Promise.resolve(true);
     return Promise.resolve(mode === "prompt" ? defaultValue : true);
   }
   return new Promise((resolve) => {
-    const titleEl = $("#cero-dialog-title");
-    const msgEl = $("#cero-dialog-msg");
-    const inpWrap = $("#cero-dialog-input-wrap");
-    const inpLbl = $("#cero-dialog-input-lbl");
-    const inp = $("#cero-dialog-input");
-    const cancelBtn = $("#cero-dialog-cancel");
-    const okBtn = $("#cero-dialog-ok");
-    const xBtn = $("#cero-dialog-x");
+    const titleEl = $("#thur-dialog-title");
+    const msgEl = $("#thur-dialog-msg");
+    const inpWrap = $("#thur-dialog-input-wrap");
+    const inpLbl = $("#thur-dialog-input-lbl");
+    const inp = $("#thur-dialog-input");
+    const cancelBtn = $("#thur-dialog-cancel");
+    const okBtn = $("#thur-dialog-ok");
+    const xBtn = $("#thur-dialog-x");
     if (titleEl) titleEl.textContent = title;
     if (msgEl) msgEl.textContent = message;
     if (inpWrap) inpWrap.hidden = mode !== "prompt";
@@ -299,7 +299,7 @@ function openCeroDialog({ title = "Confirm", message = "", mode = "confirm", def
       dlg.removeEventListener("close", onClose);
       cancelBtn?.removeEventListener("click", onCancel);
       xBtn?.removeEventListener("click", onCancel);
-      $("#cero-dialog-form")?.removeEventListener("submit", onSubmit);
+      $("#thur-dialog-form")?.removeEventListener("submit", onSubmit);
       if (dlg.open) dlg.close();
       resolve(val);
     };
@@ -310,7 +310,7 @@ function openCeroDialog({ title = "Confirm", message = "", mode = "confirm", def
     };
     const onCancel = () => finish(mode === "prompt" ? null : false);
     const onClose = () => finish(mode === "prompt" ? null : false);
-    $("#cero-dialog-form")?.addEventListener("submit", onSubmit);
+    $("#thur-dialog-form")?.addEventListener("submit", onSubmit);
     cancelBtn?.addEventListener("click", onCancel);
     xBtn?.addEventListener("click", onCancel);
     dlg.addEventListener("close", onClose);
@@ -321,13 +321,13 @@ function openCeroDialog({ title = "Confirm", message = "", mode = "confirm", def
 }
 
 function uiAlert(message, title = "Notice") {
-  return openCeroDialog({ title, message: String(message ?? ""), mode: "alert" });
+  return openThurDialog({ title, message: String(message ?? ""), mode: "alert" });
 }
 function uiConfirm(message, title = "Confirm Action") {
-  return openCeroDialog({ title, message: String(message ?? ""), mode: "confirm" });
+  return openThurDialog({ title, message: String(message ?? ""), mode: "confirm" });
 }
 function uiPrompt(message, defaultValue = "", title = "Input Required") {
-  return openCeroDialog({ title, message: String(message ?? ""), mode: "prompt", defaultValue });
+  return openThurDialog({ title, message: String(message ?? ""), mode: "prompt", defaultValue });
 }
 
 function flash(msg, isErr = false) {
@@ -385,7 +385,7 @@ async function api(path, method = "GET", body = null) {
         state.authChecked = true;
         state.authed = false;
         state.clusterPeers = [];
-        try { sessionStorage.removeItem("cero-cluster-peers"); } catch {}
+        try { sessionStorage.removeItem("thur-dev-cluster-peers"); } catch {}
         renderAuth();
       }
       throw new Error("AUTH_REQUIRED");
@@ -429,7 +429,7 @@ async function refreshAll(silent = false) {
     if (reqEpoch !== authEpoch) return;
     if (cpeers) {
       state.clusterPeers = cpeers.data || [];
-      try { sessionStorage.setItem("cero-cluster-peers", JSON.stringify(state.clusterPeers)); } catch {}
+      try { sessionStorage.setItem("thur-dev-cluster-peers", JSON.stringify(state.clusterPeers)); } catch {}
     }
     const nowMs = Date.now();
     state.vms = vms.data || [];
@@ -739,7 +739,7 @@ function renderAuth() {
   if ($("#logout-btn")) $("#logout-btn").hidden = !state.authed;
   const pill = $("#user-pill");
   if (pill) {
-    const host = state.telemetry?.hostname || "fathur-dev";
+    const host = state.telemetry?.hostname || "Thur-dev";
     pill.textContent = state.authed
       ? `${state.currentUser || "root"}@${host} (${state.currentRole || "Administrator"})`
       : "Not logged in";
@@ -987,7 +987,7 @@ function renderMarkdown(raw = "") {
 }
 
 function getNotesKey() {
-  return `cero-notes:${state.scopeType}:${state.scopeId}`;
+  return `thur-dev-notes:${state.scopeType}:${state.scopeId}`;
 }
 
 function renderNotesPanel() {
@@ -1005,7 +1005,7 @@ function renderNotesPanel() {
 }
 
 function getTagColorMap() {
-  const raw = state.notes["cero-tag-colors"] ?? localStorage.getItem("cero-tag-colors") ?? "";
+  const raw = state.notes["thur-dev-tag-colors"] ?? localStorage.getItem("thur-dev-tag-colors") ?? "";
   const map = {};
   for (const part of String(raw).split(",")) {
     const [k, c] = part.split(":");
@@ -1049,7 +1049,7 @@ function sortArrow(sortState, col) {
 }
 
 function renderTree() {
-  const host = state.telemetry?.hostname || "fathur-dev";
+  const host = state.telemetry?.hostname || "Thur-dev";
   const q = state.search.toLowerCase();
   const matchGuest = (id, name, tags) => !q || String(name).toLowerCase().includes(q) || String(id).includes(q) || (tags || []).some((tg) => tg.toLowerCase().includes(q));
   const vms = state.vms.filter((v) => matchGuest(v.id, v.name, v.tags));
@@ -1388,7 +1388,7 @@ function renderTasksDock() {
   document.querySelectorAll("[data-dock-tab]").forEach((b) => {
     b.classList.toggle("active", b.dataset.dockTab === state.dockTab);
   });
-  const localHost = state.telemetry?.hostname || "fathur-dev";
+  const localHost = state.telemetry?.hostname || "Thur-dev";
   const list = (state.clusterTasks && state.clusterTasks.length) ? state.clusterTasks : state.tasks;
   const runningCount = list.filter((t) => t.status === "running").length;
   const countEl = $("#topbar-tasks-count");
@@ -1398,7 +1398,7 @@ function renderTasksDock() {
   }
   if (state.dockTab === "log") {
     const logs = list.slice(0, 20).map(
-      (t) => `<tr><td>${formatTime(t.started_at)}</td><td>${esc(t.node || localHost)}</td><td>cero-daemon</td><td><code>${esc(t.action)}</code> on <code>${esc(t.target)}</code> -> ${esc(t.status)} ${esc(t.output || "")}</td></tr>`
+      (t) => `<tr><td>${formatTime(t.started_at)}</td><td>${esc(t.node || localHost)}</td><td>thur-dev-daemon</td><td><code>${esc(t.action)}</code> on <code>${esc(t.target)}</code> -> ${esc(t.status)} ${esc(t.output || "")}</td></tr>`
     );
     $("#dock-tasks-body").innerHTML = `
       <table>
@@ -1427,7 +1427,7 @@ function renderTasksDock() {
 
 function renderMain() {
   const t = state.telemetry;
-  const host = t?.hostname || "fathur-dev";
+  const host = t?.hostname || "Thur-dev";
   const toolbar = $("#main-toolbar-actions");
   toolbar.innerHTML = "";
   let heading = `${state.scopeType.toUpperCase()} - ${state.tab}`;
@@ -1528,7 +1528,7 @@ function renderMain() {
           <div class="table-wrap" style="margin-bottom:10px;"><table><thead><tr><th class="sortable-th" data-sort-table="dcNodes" data-sort-col="name">Name${sortArrow(state.dcNodesSort, "name")}</th><th class="sortable-th" data-sort-table="dcNodes" data-sort-col="status">Status${sortArrow(state.dcNodesSort, "status")}</th><th class="sortable-th" data-sort-table="dcNodes" data-sort-col="cpu">CPU${sortArrow(state.dcNodesSort, "cpu")}</th><th class="sortable-th" data-sort-table="dcNodes" data-sort-col="mem">Memory${sortArrow(state.dcNodesSort, "mem")}</th><th class="sortable-th" data-sort-table="dcNodes" data-sort-col="uptime">Uptime${sortArrow(state.dcNodesSort, "uptime")}</th></tr></thead>
           <tbody>${dcNodeRows}</tbody></table></div>
           <form id="tag-color-form" class="field-row" style="align-items:end;border-top:1px solid var(--border);padding-top:10px;">
-            <div class="field-group" style="margin:0;flex:1;"><label>Tag Colors (tag:#hex, comma-separated)</label><input name="tag_colors" value="${esc(state.notes["cero-tag-colors"] ?? localStorage.getItem("cero-tag-colors") ?? "")}" placeholder="prod:#dc2626,dev:#2563eb,db:#16a34a" /></div>
+            <div class="field-group" style="margin:0;flex:1;"><label>Tag Colors (tag:#hex, comma-separated)</label><input name="tag_colors" value="${esc(state.notes["thur-dev-tag-colors"] ?? localStorage.getItem("thur-dev-tag-colors") ?? "")}" placeholder="prod:#dc2626,dev:#2563eb,db:#16a34a" /></div>
             <button type="submit" class="btn-secondary btn-sm">Save Tag Styles</button>
           </form>
         </section>
@@ -1592,7 +1592,7 @@ function renderMain() {
             ${
                 !c
                 ? `<form id="create-cluster-form" class="action-row">
-                     <input name="cluster_name" required placeholder="Cluster name (e.g. fathur-prod)" />
+                     <input name="cluster_name" required placeholder="Cluster name (e.g. thur-prod)" />
                      <button type="submit" class="btn-primary btn-sm">Create Cluster</button>
                    </form>`
                 : `<div class="action-row"><span class="helper-text" style="margin:0;">Quorum: ${esc(quorumLabel)}</span><button type="button" class="btn-secondary btn-sm" id="sync-cluster-btn">Sync Configs</button><button type="button" class="btn-secondary btn-sm" id="corosync-init-btn">Init Corosync</button></div>`
@@ -1610,7 +1610,7 @@ function renderMain() {
                    </div>
                  </div>
                  <form id="join-node-form" class="field-row" style="margin-bottom:12px;align-items:end;">
-                   <div class="field-group" style="margin:0;"><label for="jn-name">Peer Node Name</label><input id="jn-name" name="name" required placeholder="fathur-node-02" /></div>
+                   <div class="field-group" style="margin:0;"><label for="jn-name">Peer Node Name</label><input id="jn-name" name="name" required placeholder="thur-node-02" /></div>
                    <div class="field-group" style="margin:0;"><label for="jn-ep">Peer Endpoint</label><input id="jn-ep" name="endpoint" required placeholder="https://192.168.1.51:8006" /></div>
                    <div class="field-group" style="margin:0;"><label for="jn-tok">Join Token (opt.)</label><input id="jn-tok" name="token" placeholder="Paste join token" /></div>
                    <button type="submit" class="btn-primary">Add Peer Node</button>
@@ -1619,7 +1619,7 @@ function renderMain() {
                  <tbody>${c.nodes.map((n) => `<tr><td><strong>${esc(n.name)}</strong></td><td><code>${esc(n.endpoint)}</code></td><td>${esc(n.role)}</td><td><span class="status-tag status-running">${esc(n.status)}</span></td><td>${n.role !== "primary" ? `<button type="button" class="btn-danger btn-xs" data-cluster-rm="${esc(n.name)}">Remove</button>` : "-"}</td></tr>`).join("")}</tbody></table></div>`
               : `<p class="helper-text">No cluster configured yet. Create a cluster above, or register/join a primary peer node below.</p>
                  <form id="join-cluster-self-form" class="field-row" style="align-items:end;">
-                   <div class="field-group" style="margin:0;"><label for="jcs-name">Peer / Primary Name</label><input id="jcs-name" name="name" required placeholder="fathur-node-01" /></div>
+                   <div class="field-group" style="margin:0;"><label for="jcs-name">Peer / Primary Name</label><input id="jcs-name" name="name" required placeholder="thur-node-01" /></div>
                    <div class="field-group" style="margin:0;"><label for="jcs-ep">Peer / Primary Endpoint</label><input id="jcs-ep" name="endpoint" required placeholder="https://192.168.1.50:8006" /></div>
                    <div class="field-group" style="margin:0;"><label for="jcs-tok">Cluster Join Token</label><input id="jcs-tok" name="token" required placeholder="Paste join token from primary" /></div>
                    <button type="submit" class="btn-primary">Join Cluster</button>
@@ -1660,7 +1660,7 @@ function renderMain() {
           <div class="panel-head"><h2>HA Groups (Node Priority, NoFailback &amp; Affinity)</h2></div>
           <form id="ha-group-form" class="field-row" style="margin-bottom:10px;align-items:end;">
             <div class="field-group" style="margin:0;"><label>Group Name</label><input name="name" required placeholder="prefer-node1" /></div>
-            <div class="field-group" style="margin:0;"><label>Nodes (node[:prio], comma)</label><input name="nodes" required placeholder="${esc(host)}:2,cero2:1" /></div>
+            <div class="field-group" style="margin:0;"><label>Nodes (node[:prio], comma)</label><input name="nodes" required placeholder="${esc(host)}:2,thur2:1" /></div>
             <label class="check-row" style="margin-bottom:8px;"><input type="checkbox" name="restricted" value="1" /> Restricted</label>
             <label class="check-row" style="margin-bottom:8px;"><input type="checkbox" name="nofailback" value="1" /> No Failback</label>
             <button type="submit" class="btn-secondary">Save Group</button>
@@ -1701,7 +1701,7 @@ function renderMain() {
         </div>
         ${fsub === "rules" ? `<section class="panel">
           <div class="panel-head"><h2>Datacenter Firewall Rules (Compiled nftables IPv4/IPv6 + Macros + IPSet + Aliases + Groups)</h2><button type="button" class="btn-primary btn-sm" id="apply-fw-btn">Apply to nftables</button></div>
-          <p class="helper-text">Ports 22 (SSH) and 8006 (fathur-dev UI) are protected. Dest/Source IP accepts CIDR, Alias, or <code>+ipset_name</code>.</p>
+          <p class="helper-text">Ports 22 (SSH) and 8006 (Thur-dev UI) are protected. Dest/Source IP accepts CIDR, Alias, or <code>+ipset_name</code>.</p>
           ${renderFwRuleForm("datacenter", "any, lan_net, or +mgmt", "btn-primary")}
           <div class="table-wrap"><table><thead><tr><th>On</th><th>Order</th><th>#</th><th>Dir</th><th>Action</th><th>Source / Port</th><th>Dest / Alias / IPSet</th><th>Macro / Group / Proto</th><th>Dest Port</th><th>Log</th><th>Comment</th><th>Actions</th></tr></thead>
           <tbody>${renderFwRuleRows(state.firewall.filter((r) => !r.scope || r.scope === "datacenter"), "No firewall rules configured.")}</tbody></table></div>
@@ -1789,7 +1789,7 @@ function renderMain() {
           <form id="remote-bak-form" class="field-row" style="align-items:end;">
             <div class="field-group" style="margin:0;"><label>Remote Kind</label><select name="kind"><option value="none" ${(state.remoteBackup?.kind || "none") === "none" ? "selected" : ""}>Disabled</option><option value="s3" ${state.remoteBackup?.kind === "s3" ? "selected" : ""}>S3 / MinIO / R2</option><option value="rclone" ${state.remoteBackup?.kind === "rclone" ? "selected" : ""}>rclone Remote</option><option value="ssh" ${state.remoteBackup?.kind === "ssh" ? "selected" : ""}>SSH / SFTP</option></select></div>
             <div class="field-group" style="margin:0;"><label>Endpoint URL (S3 opt.)</label><input name="endpoint" value="${esc(state.remoteBackup?.endpoint || "")}" placeholder="https://s3.example.com" /></div>
-            <div class="field-group" style="margin:0;"><label>Bucket / Remote Path</label><input name="bucket_or_path" value="${esc(state.remoteBackup?.bucket_or_path || "")}" placeholder="my-bucket/cero or root@bak:/backups" /></div>
+            <div class="field-group" style="margin:0;"><label>Bucket / Remote Path</label><input name="bucket_or_path" value="${esc(state.remoteBackup?.bucket_or_path || "")}" placeholder="my-bucket/thur-dev or root@bak:/backups" /></div>
             <div class="field-group" style="margin:0;"><label>Access Key</label><input name="access_key" value="${esc(state.remoteBackup?.access_key || "")}" placeholder="Optional" /></div>
             <div class="field-group" style="margin:0;"><label>Secret Key</label><input name="secret_key" type="password" value="${esc(state.remoteBackup?.secret_key || "")}" placeholder="Optional" /></div>
             <div class="field-group" style="margin:0;"><label>AES-256 Encryption Passphrase</label><input name="encryption_key" type="password" value="${esc(state.remoteBackup?.encryption_key || "")}" placeholder="Required to encrypt/decrypt .enc" /></div>
@@ -1866,7 +1866,7 @@ function renderMain() {
           <div class="table-wrap"><table><thead><tr><th>Role</th><th>Privileges</th><th>Description</th></tr></thead>
           <tbody>${(state.roles || []).map((rl) => `<tr><td><strong>${esc(rl.name)}</strong></td><td><code>${esc((rl.privileges || []).join(", "))}</code></td><td>${esc(rl.description || "-")}</td></tr>`).join("") || `<tr><td colspan="3">Loading roles...</td></tr>`}</tbody></table></div></section>` : ""}
         ${psub === "tfa" ? `<section class="panel"><div class="panel-head"><h2>Two-Factor Authentication (TOTP / Authenticator App)</h2></div>
-          ${state.lastTotpSecret ? `<div class="notice" style="margin-bottom:10px;">Save 2FA TOTP Base32 Secret now: <code>${esc(state.lastTotpSecret)}</code><br/><span style="font-size:0.75rem;">URI: <code>otpauth://totp/fathur-dev:${encodeURIComponent(state.lastTotpUser || "user")}?secret=${encodeURIComponent(state.lastTotpSecret)}&amp;issuer=fathur-dev</code></span></div>` : ""}
+          ${state.lastTotpSecret ? `<div class="notice" style="margin-bottom:10px;">Save 2FA TOTP Base32 Secret now: <code>${esc(state.lastTotpSecret)}</code><br/><span style="font-size:0.75rem;">URI: <code>otpauth://totp/Thur-dev:${encodeURIComponent(state.lastTotpUser || "user")}?secret=${encodeURIComponent(state.lastTotpSecret)}&amp;issuer=Thur-dev</code></span></div>` : ""}
           <div class="table-wrap"><table><thead><tr><th>User</th><th>Role</th><th>2FA Status</th><th>Action</th></tr></thead>
           <tbody>${state.users.map((u) => `<tr><td><strong>${esc(u.username)}</strong></td><td><code>${esc(u.role)}</code></td><td><span class="status-tag status-${u.totp_enabled ? "running" : "stopped"}">${u.totp_enabled ? "TOTP Enabled" : "Disabled"}</span></td><td><button type="button" class="btn-${u.totp_enabled ? "danger" : "primary"} btn-xs" data-user-tfa="${esc(u.username)}|${u.totp_enabled ? "0" : "1"}">${u.totp_enabled ? "Disable TOTP" : "Enable TOTP"}</button></td></tr>`).join("")}</tbody></table></div></section>` : ""}
         ${psub === "groups" ? `<section class="panel">
@@ -1919,7 +1919,7 @@ function renderMain() {
             <button type="submit" class="btn-primary">Add Realm</button>
           </form>
           <div class="table-wrap"><table><thead><tr><th>Realm</th><th>Type</th><th>Endpoint</th><th>Base DN / Client</th><th>Action</th></tr></thead>
-          <tbody><tr><td><strong>pam</strong></td><td><code>local</code></td><td><code>/etc/cero-ve/users.json</code></td><td><code>Argon2id + Linux PAM</code></td><td>Built-in</td></tr>${state.realms.map((r) => `<tr><td><strong>${esc(r.name)}</strong></td><td><code>${esc(r.kind)}</code></td><td><code>${esc(r.endpoint)}</code></td><td><code>${esc(r.base_dn_or_client)}</code></td><td><button type="button" class="btn-danger btn-xs" data-realm-del="${esc(r.name)}">Remove</button></td></tr>`).join("")}</tbody></table></div>
+          <tbody><tr><td><strong>pam</strong></td><td><code>local</code></td><td><code>/etc/thur-dev/users.json</code></td><td><code>Argon2id + Linux PAM</code></td><td>Built-in</td></tr>${state.realms.map((r) => `<tr><td><strong>${esc(r.name)}</strong></td><td><code>${esc(r.kind)}</code></td><td><code>${esc(r.endpoint)}</code></td><td><code>${esc(r.base_dn_or_client)}</code></td><td><button type="button" class="btn-danger btn-xs" data-realm-del="${esc(r.name)}">Remove</button></td></tr>`).join("")}</tbody></table></div>
         </section>` : ""}
         ${psub === "acls" ? `<section class="panel">
           <div class="panel-head"><h2>Object-Level ACLs (Path Permissions)</h2></div>
@@ -1966,7 +1966,7 @@ function renderMain() {
           <div class="field-group" style="margin:0;"><label>DNS API Token / Creds</label><input name="dns_api_token" type="password" value="${esc(a.dns_api_token || "")}" placeholder="Optional for HTTP-01" /></div>
           <button type="submit" class="btn-secondary">Save ACME Account</button>
         </form></section>
-        <section class="panel"><div class="panel-head"><h2>Active Node TLS Certificate (<code>/etc/cero-ve/tls/cert.pem</code>)</h2><span class="status-tag status-${tc.present ? "running" : "stopped"}">${tc.present ? "Installed" : "Missing"}</span></div>
+        <section class="panel"><div class="panel-head"><h2>Active Node TLS Certificate (<code>/etc/thur-dev/tls/cert.pem</code>)</h2><span class="status-tag status-${tc.present ? "running" : "stopped"}">${tc.present ? "Installed" : "Missing"}</span></div>
         <table class="kv-table" style="margin-bottom:12px;"><tbody>
           <tr><td>Subject</td><td><code>${esc(tc.subject || "-")}</code></td></tr>
           <tr><td>Issuer</td><td><code>${esc(tc.issuer || "-")}</code></td></tr>
@@ -1985,7 +1985,7 @@ function renderMain() {
       const n = state.notifications || {};
       html = `<section class="panel"><div class="panel-head"><h2>Notifications (Webhook / Gotify / SMTP Email)</h2><button type="button" class="btn-secondary btn-sm" id="notif-test-btn">Send Test Alert</button></div>
         <form id="notif-form">
-          <div class="field-group"><label>Webhook URL (Slack / Discord / ntfy / Generic JSON)</label><input name="webhook_url" type="url" value="${esc(n.webhook_url || "")}" placeholder="https://hooks.example.com/cero" /></div>
+          <div class="field-group"><label>Webhook URL (Slack / Discord / ntfy / Generic JSON)</label><input name="webhook_url" type="url" value="${esc(n.webhook_url || "")}" placeholder="https://hooks.example.com/thur-dev" /></div>
           <div class="field-row">
             <div class="field-group"><label>Gotify Server URL</label><input name="gotify_url" type="url" value="${esc(n.gotify_url || "")}" placeholder="https://gotify.example.com" /></div>
             <div class="field-group"><label>Gotify App Token</label><input name="gotify_token" type="password" value="${esc(n.gotify_token || "")}" placeholder="Gotify token" /></div>
@@ -1997,7 +1997,7 @@ function renderMain() {
             <div class="field-group"><label>SMTP Password</label><input name="smtp_pass" type="password" value="${esc(n.smtp_pass || "")}" /></div>
           </div>
           <div class="field-row">
-            <div class="field-group"><label>Mail From</label><input name="smtp_from" value="${esc(n.smtp_from || "")}" placeholder="cerove@example.com" /></div>
+            <div class="field-group"><label>Mail From</label><input name="smtp_from" value="${esc(n.smtp_from || "")}" placeholder="admin@thur-dev.local" /></div>
             <div class="field-group"><label>Mail To (Recipient)</label><input name="smtp_to" value="${esc(n.smtp_to || "")}" placeholder="admin@example.com" /></div>
           </div>
           <label class="check-row"><input type="checkbox" name="notify_on_backup" value="1" ${n.notify_on_backup !== false ? "checked" : ""} /> Notify on scheduled backup events</label><br/>
@@ -2005,16 +2005,16 @@ function renderMain() {
           <button type="submit" class="btn-primary">Save Notification Settings</button>
         </form></section>`;
     } else if (state.tab === "metrics") {
-      const mc = state.metricConfig || { kind: "disabled", url: "", org: "", bucket: "", token: "", prefix: "cero" };
+      const mc = state.metricConfig || { kind: "disabled", url: "", org: "", bucket: "", token: "", prefix: "thur_dev" };
       html = `<section class="panel"><div class="panel-head"><h2>Metric Server (Prometheus + InfluxDB v2 / Graphite Export)</h2></div>
-        <p class="helper-text">Prometheus scrape endpoint on <code>cero-proxy</code>: <code>${esc(window.location.origin)}/metrics</code> <a class="btn-secondary btn-xs" href="/metrics" target="_blank" rel="noopener">Open /metrics</a></p>
+        <p class="helper-text">Prometheus scrape endpoint on <code>thur-dev-proxy</code>: <code>${esc(window.location.origin)}/metrics</code> <a class="btn-secondary btn-xs" href="/metrics" target="_blank" rel="noopener">Open /metrics</a></p>
         <form id="metric-cfg-form" class="field-row" style="margin-top:10px;align-items:end;">
           <div class="field-group" style="margin:0;"><label>Export Server</label><select name="kind"><option value="disabled" ${mc.kind === "disabled" ? "selected" : ""}>Disabled</option><option value="influxdb" ${mc.kind === "influxdb" ? "selected" : ""}>InfluxDB v2 (HTTP Line Protocol)</option><option value="graphite" ${mc.kind === "graphite" ? "selected" : ""}>Graphite (TCP Plaintext :2003)</option></select></div>
           <div class="field-group" style="margin:0;flex:1;"><label>Endpoint URL / Host:Port</label><input name="url" value="${esc(mc.url || "")}" placeholder="http://192.168.1.50:8086 or metrics.lan:2003" /></div>
           <div class="field-group" style="margin:0;"><label>Influx Org</label><input name="org" value="${esc(mc.org || "")}" placeholder="homelab" /></div>
-          <div class="field-group" style="margin:0;"><label>Influx Bucket</label><input name="bucket" value="${esc(mc.bucket || "")}" placeholder="cerove" /></div>
+          <div class="field-group" style="margin:0;"><label>Influx Bucket</label><input name="bucket" value="${esc(mc.bucket || "")}" placeholder="thur-dev" /></div>
           <div class="field-group" style="margin:0;"><label>Influx Token</label><input name="token" type="password" value="${esc(mc.token || "")}" placeholder="Optional" /></div>
-          <div class="field-group" style="margin:0;"><label>Metric Prefix</label><input name="prefix" value="${esc(mc.prefix || "cero")}" placeholder="cero" /></div>
+          <div class="field-group" style="margin:0;"><label>Metric Prefix</label><input name="prefix" value="${esc(mc.prefix || "thur_dev")}" placeholder="thur_dev" /></div>
           <button type="submit" class="btn-primary">Save Metric Server</button>
         </form></section>`;
     } else {
@@ -2088,7 +2088,7 @@ function renderMain() {
               <tr><td>CPU(s)</td><td>${t?.cpu_cores || 0} x <code>${esc(t?.cpu_model || "x86_64")}</code> (${t?.cpu_sockets || 1} Socket)</td></tr>
               <tr><td>Kernel Version</td><td><code>${esc(t?.kernel || "-")}</code></td></tr>
               <tr><td>Boot Mode</td><td><code>${esc(t?.boot_mode || "BIOS/UEFI")}</code></td></tr>
-              <tr><td>fathur-dev Version</td><td><code>fathur-dev ${esc(state.version || "1.0.1")} (100% Rust)</code></td></tr>
+              <tr><td>Thur-dev Version</td><td><code>Thur-dev ${esc(state.version || "1.0.1")} (100% Rust)</code></td></tr>
               <tr><td>Uptime &amp; Load</td><td>${formatUptime(t?.uptime_secs)} · Load: <code>${esc(loads)}</code></td></tr>
             </tbody></table>
             <table class="kv-table"><tbody>
@@ -2240,7 +2240,7 @@ function renderMain() {
     } else if (state.tab === "updates") {
       html = `<section class="panel"><div class="panel-head"><h2>APT Package Updates</h2>
         <div class="action-row">${state.upgrading ? `<span class="status-tag status-running">Upgrading in background...</span>` : ""}<button type="button" class="btn-secondary btn-sm" id="refresh-apt-btn">Refresh (apt-get update)</button><button type="button" class="btn-primary btn-sm" id="upgrade-apt-btn" ${state.upgrading ? "disabled" : ""}>${state.upgrading ? "Upgrading..." : "Upgrade All"}</button></div></div>
-        <p class="helper-text">System Repository: <code>deb [trusted=yes] https://cerosphere.github.io/CeroVE/apt ./</code> + Debian 13 <code>trixie-security</code> (No-Subscription)</p>
+        <p class="helper-text">System Repository: Debian 13 <code>trixie-security</code> &amp; local Thur-dev packages</p>
         <div class="table-wrap"><table><thead><tr><th>Upgradable Packages (${state.updates.length})</th></tr></thead>
         <tbody>${state.updates.map((u) => `<tr><td><code>${esc(u)}</code></td></tr>`).join("") || `<tr><td>System is up to date.</td></tr>`}</tbody></table></div>
         ${state.upgrading || state.upgradeLog.length ? `<div style="margin-top:12px;"><div class="metric-label"><span>Live Upgrade Log (systemd-run)</span><span>${state.upgrading ? "Running" : "Last Run"}</span></div><div class="shell-box" data-scroll-key="node-upgrade-log" data-auto-follow="1" style="height:200px;">${esc(state.upgradeLog.join("\n") || "Starting apt-get upgrade...")}</div></div>` : ""}</section>
@@ -2252,7 +2252,7 @@ function renderMain() {
           </div></div>
           <form id="apt-repo-form" class="field-row" style="margin-bottom:10px;align-items:end;">
             <div class="field-group" style="margin:0;flex:1;"><label>APT Line (deb ...)</label><input name="line" required placeholder="deb http://deb.debian.org/debian trixie main contrib non-free-firmware" /></div>
-            <div class="field-group" style="margin:0;"><label>List File Name</label><input name="filename" placeholder="cero-custom" /></div>
+            <div class="field-group" style="margin:0;"><label>List File Name</label><input name="filename" placeholder="thur-dev-custom" /></div>
             <button type="submit" class="btn-secondary">Add Repository</button>
           </form>
           <div class="table-wrap"><table><thead><tr><th>Enabled</th><th>Type</th><th>URI</th><th>Suites</th><th>Components</th><th>File</th><th>Toggle</th></tr></thead>
@@ -2289,7 +2289,7 @@ function renderMain() {
         <tbody>${(state.mappings || []).map((m) => `<tr><td><strong>${esc(m.id)}</strong></td><td><code>${esc(m.kind)}</code></td><td><code>${esc(m.device_id)}</code></td><td><code>${esc(m.node || host)}</code></td><td>${esc(m.comment || "-")}</td><td><button type="button" class="btn-danger btn-xs" data-mapping-del="${esc(m.id)}">Delete</button></td></tr>`).join("") || `<tr><td colspan="6">No resource mappings defined.</td></tr>`}</tbody></table></div></section>`;
     } else if (state.tab === "smb") {
       const s = state.smb || { installed: false, active: false, shares: [], users: [] };
-      const hostIp = window.location.hostname || "cerove";
+      const hostIp = window.location.hostname || "Thur-dev";
       html = `<section class="panel">
         <div class="panel-head">
           <h2>NAS / SMB Shares (Samba)</h2>
@@ -2303,7 +2303,7 @@ function renderMain() {
         <p class="helper-text">Windows / Mac / Mobile Path: <code>\\\\${esc(hostIp)}\\&lt;share-name&gt;</code> &nbsp;|&nbsp; Workgroup: <code>WORKGROUP</code></p>
         ${state.openDrawer === "smb-add" ? `<form id="smb-share-form" class="drawer-form field-row" style="align-items:end;">
           <div class="field-group" style="margin:0;"><label>Share Name</label><input name="name" required placeholder="media" /></div>
-          <div class="field-group" style="margin:0;"><label>Directory / Mounted Disk</label><input name="path" required placeholder="/mnt/cero-disks/media" list="mounted-paths-list" /><datalist id="mounted-paths-list">${state.pools.map((p) => `<option value="${esc(p.mountpoint)}"></option>`).join("")}</datalist></div>
+          <div class="field-group" style="margin:0;"><label>Directory / Mounted Disk</label><input name="path" required placeholder="/mnt/thur-dev-disks/media" list="mounted-paths-list" /><datalist id="mounted-paths-list">${state.pools.map((p) => `<option value="${esc(p.mountpoint)}"></option>`).join("")}</datalist></div>
           <div class="field-group" style="margin:0;"><label>Access</label><select name="guest_ok"><option value="1">Public (Guest)</option><option value="0">Private (SMB User)</option></select></div>
           <div class="field-group" style="margin:0;"><label>Permission</label><select name="read_only"><option value="0">Read / Write</option><option value="1">Read Only</option></select></div>
           <div class="field-group" style="margin:0;"><label>Valid Users (if Private)</label><input name="valid_users" placeholder="nasadmin" /></div>
@@ -2417,7 +2417,7 @@ function renderMain() {
             <table class="kv-table"><tbody>
               <tr><td>Status</td><td><strong>${esc(vm.status)}</strong></td></tr>
               <tr><td>HA State</td><td>${esc(haLabel)}</td></tr>
-              <tr><td>Node</td><td><code>${esc(t?.hostname || "fathur-dev")}</code></td></tr>
+              <tr><td>Node</td><td><code>${esc(t?.hostname || "Thur-dev")}</code></td></tr>
               <tr><td>Uptime</td><td>${running ? formatUptime(vm.uptime_secs || 0) : "-"}</td></tr>
               <tr><td>CPU usage</td><td>${cpuPct.toFixed(1)}% of ${vcpuCount} CPU(s) (<code>${esc(vm.cpu_type)}</code>)<div class="bar" style="margin-top:4px;"><div class="bar-fill" style="width:${Math.round(cpuPct)}%"></div></div></td></tr>
               <tr><td>Memory usage</td><td>${memPct}% (${formatBytes(memUsedB)} of <strong>${vm.memory_mb} MiB</strong>)<div class="bar" style="margin-top:4px;"><div class="bar-fill" style="width:${memPct}%"></div></div></td></tr>
@@ -2556,7 +2556,7 @@ function renderMain() {
             <div class="field-group" style="margin:0;"><label>USB Passthrough (vid:pid)</label><input id="vm-usb-input" name="usb_devices" value="${esc((vm.usb_devices || []).join(","))}" placeholder="046d:c52b" /></div>
             ${(state.mappings || []).some((m) => m.kind === "usb") ? `<div class="field-group" style="margin:0;"><label>USB Mapping Add</label><select id="vm-usb-map-pick"><option value="">+ Add Mapped USB...</option>${(state.mappings || []).filter((m) => m.kind === "usb").map((m) => `<option value="${esc(m.device_id)}">${esc(m.id)} (${esc(m.device_id)})</option>`).join("")}</select></div>` : ""}
             ${state.usbDevices.length ? `<div class="field-group" style="margin:0;"><label>Host USB Add</label><select id="vm-usb-pick"><option value="">+ Add Host USB...</option>${state.usbDevices.map((u) => `<option value="${esc(u.vid_pid)}">${esc(u.vid_pid)} ${esc(u.description)}</option>`).join("")}</select></div>` : ""}
-            <div class="field-group" style="margin:0;"><label>VirtIO-FS Host Paths</label><input name="virtiofs_shares" value="${esc((vm.virtiofs_shares || []).join(","))}" placeholder="/mnt/cero-disks/naspool" /></div>
+            <div class="field-group" style="margin:0;"><label>VirtIO-FS Host Paths</label><input name="virtiofs_shares" value="${esc((vm.virtiofs_shares || []).join(","))}" placeholder="/mnt/thur-dev-disks/naspool" /></div>
             <div class="field-group" style="margin:0;"><label>Disk TRIM/Discard</label><select name="discard"><option value="1" ${vm.discard !== false ? "selected" : ""}>Enabled (unmap)</option><option value="0" ${vm.discard === false ? "selected" : ""}>Disabled</option></select></div>
             <div class="field-group" style="margin:0;"><label>IO Limit (MB/s, 0=unlim)</label><input name="io_mbps" type="number" min="0" value="${vm.io_mbps || 0}" /></div>
             <div class="field-group" style="margin:0;"><label>IOPS Limit (0=unlim)</label><input name="io_iops" type="number" min="0" value="${vm.io_iops || 0}" /></div>
@@ -2588,7 +2588,7 @@ function renderMain() {
             <button type="submit" class="btn-primary">Resize</button>
           </form>` : ""}
           ${state.openDrawer === "vm-import" ? `<form id="import-disk-form" class="drawer-form field-row" style="align-items:end;">
-            <div class="field-group" style="margin:0;"><label>Source Disk Path (.vmdk / .vdi / .vhdx / .raw / .img)</label><input name="source_path" required placeholder="/mnt/cero-disks/nas/vm.vmdk" /></div>
+            <div class="field-group" style="margin:0;"><label>Source Disk Path (.vmdk / .vdi / .vhdx / .raw / .img)</label><input name="source_path" required placeholder="/mnt/thur-dev-disks/nas/vm.vmdk" /></div>
             <button type="submit" class="btn-primary">Convert &amp; Attach</button>
           </form>` : ""}
           <div class="table-wrap"><table class="kv-table"><tbody>
@@ -2749,7 +2749,7 @@ function renderMain() {
         </form>
         <form id="ct-edit-form" class="drawer-form field-row" style="align-items:end;">
           ${state.editingCtMpIdx !== null ? `<input type="hidden" name="replace_mount_idx" value="${state.editingCtMpIdx}" />` : ""}
-          <div class="field-group" style="margin:0;"><label>${state.editingCtMpIdx !== null ? `Replace Bind Mount mp${state.editingCtMpIdx}` : "Bind Mount"} (host:ct_path)</label><input id="ct-mp-input" name="add_mount" placeholder="/mnt/cero-disks/naspool:mnt/nas" /></div>
+          <div class="field-group" style="margin:0;"><label>${state.editingCtMpIdx !== null ? `Replace Bind Mount mp${state.editingCtMpIdx}` : "Bind Mount"} (host:ct_path)</label><input id="ct-mp-input" name="add_mount" placeholder="/mnt/thur-dev-disks/naspool:mnt/nas" /></div>
           <div class="field-group" style="margin:0;"><label>Device Passthrough</label><input name="add_device" placeholder="/dev/dri (iGPU)" /></div>
           <button type="submit" class="btn-secondary">${state.editingCtMpIdx !== null ? "Update Mount" : "Attach Bind/Dev"}</button>
         </form>` : ""}
@@ -2805,7 +2805,7 @@ function renderMain() {
         </form>`;
         })() : ""}
         ${state.openDrawer === "ct-net" ? `<form id="ct-edit-form" class="drawer-form field-row" style="align-items:end;">
-          <div class="field-group" style="margin:0;"><label>Network Mode</label><select name="net_mode"><option value="bridge" ${(ct?.net_mode || "bridge") === "bridge" ? "selected" : ""}>Bridge (LAN)</option><option value="nat" ${ct?.net_mode === "nat" ? "selected" : ""}>NAT (ceronat0)</option><option value="none" ${ct?.net_mode === "none" ? "selected" : ""}>None (No NIC)</option></select></div>
+          <div class="field-group" style="margin:0;"><label>Network Mode</label><select name="net_mode"><option value="bridge" ${(ct?.net_mode || "bridge") === "bridge" ? "selected" : ""}>Bridge (LAN)</option><option value="nat" ${ct?.net_mode === "nat" ? "selected" : ""}>NAT (thurnat0)</option><option value="none" ${ct?.net_mode === "none" ? "selected" : ""}>None (No NIC)</option></select></div>
           <div class="field-group" style="margin:0;"><label>Bridge</label><select name="bridge">${bridges.map((b) => `<option value="${esc(b)}" ${(ct?.bridge || "vmbr0") === b ? "selected" : ""}>${esc(b)}</option>`).join("")}</select></div>
           <div class="field-group" style="margin:0;"><label>IPv4 / CIDR (blank = DHCP)</label><input name="ip_cidr" value="${esc(ct?.config_ipv4 || (ct?.ipv4 && ct.ipv4 !== "-" ? ct.ipv4 : ""))}" placeholder="192.168.100.50/24" /></div>
           <div class="field-group" style="margin:0;"><label>Gateway (IPv4)</label><input name="gateway" value="${esc(ct?.gw4 || "")}" placeholder="192.168.100.1" /></div>
@@ -2817,7 +2817,7 @@ function renderMain() {
           <button type="submit" class="btn-primary">Save</button>
         </form>` : ""}
         <div class="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Bridge / VLAN</th><th>MAC</th><th>IPv4 / IPv6</th><th>Rate</th><th>State / Action</th></tr></thead><tbody>
-          <tr><td><code>net0</code></td><td><code>${ct?.net_mode === "none" ? "-" : "eth0"}</code></td><td><code>${ct?.net_mode === "none" ? "none (No NIC)" : ct?.net_mode === "nat" ? "NAT (ceronat0)" : `${esc(ct?.bridge || "vmbr0")}${ct?.vlan ? ` (VLAN ${ct.vlan})` : ""}`}</code></td><td><code>${ct?.net_mode === "none" ? "-" : esc(ct?.mac_addr || "auto")}</code></td><td><code>${ct?.net_mode === "none" ? "-" : `${esc(ct?.ipv4 || "DHCP")}${ct?.gw4 ? ` gw ${esc(ct.gw4)}` : ""}${ct?.ipv6 && ct.ipv6 !== "-" ? ` · ${esc(ct.ipv6)}` : ""}${ct?.gw6 ? ` gw6 ${esc(ct.gw6)}` : ""}`}</code></td><td><code>${ct?.net_mode === "none" ? "-" : (ct?.rate_mbps ? `${ct.rate_mbps} MB/s` : "unlimited")}</code></td><td><span class="status-tag status-${ct?.state === "running" && ct?.net_mode !== "none" ? "running" : "stopped"}">${ct?.net_mode === "none" ? "disabled" : (ct?.state === "running" ? "up" : "down")}</span></td></tr>
+          <tr><td><code>net0</code></td><td><code>${ct?.net_mode === "none" ? "-" : "eth0"}</code></td><td><code>${ct?.net_mode === "none" ? "none (No NIC)" : ct?.net_mode === "nat" ? "NAT (thurnat0)" : `${esc(ct?.bridge || "vmbr0")}${ct?.vlan ? ` (VLAN ${ct.vlan})` : ""}`}</code></td><td><code>${ct?.net_mode === "none" ? "-" : esc(ct?.mac_addr || "auto")}</code></td><td><code>${ct?.net_mode === "none" ? "-" : `${esc(ct?.ipv4 || "DHCP")}${ct?.gw4 ? ` gw ${esc(ct.gw4)}` : ""}${ct?.ipv6 && ct.ipv6 !== "-" ? ` · ${esc(ct.ipv6)}` : ""}${ct?.gw6 ? ` gw6 ${esc(ct.gw6)}` : ""}`}</code></td><td><code>${ct?.net_mode === "none" ? "-" : (ct?.rate_mbps ? `${ct.rate_mbps} MB/s` : "unlimited")}</code></td><td><span class="status-tag status-${ct?.state === "running" && ct?.net_mode !== "none" ? "running" : "stopped"}">${ct?.net_mode === "none" ? "disabled" : (ct?.state === "running" ? "up" : "down")}</span></td></tr>
           ${extraRows}
         </tbody></table></div></section>`;
     } else if (state.tab === "dns") {
@@ -2944,13 +2944,13 @@ function renderMain() {
           <table class="kv-table"><tbody>
             <tr><td>Status</td><td><strong>${esc(ct?.state || "stopped")}</strong></td></tr>
             <tr><td>HA State</td><td>${esc(ctHaLabel)}</td></tr>
-            <tr><td>Node</td><td><code>${esc(t?.hostname || "fathur-dev")}</code></td></tr>
+            <tr><td>Node</td><td><code>${esc(t?.hostname || "Thur-dev")}</code></td></tr>
             <tr><td>Uptime</td><td>${running ? formatUptime(ct?.uptime_secs || 0) : "-"}</td></tr>
             <tr><td>CPU usage</td><td>${cpuPct.toFixed(1)}% of ${ct?.cores || 1} CPU(s)<div class="bar" style="margin-top:4px;"><div class="bar-fill" style="width:${Math.round(cpuPct)}%"></div></div></td></tr>
             <tr><td>Memory usage</td><td>${memPct}% (${formatBytes(memUsedB)} of ${ct?.memory_max_mb || 512} MiB)<div class="bar" style="margin-top:4px;"><div class="bar-fill" style="width:${memPct}%"></div></div></td></tr>
             <tr><td>Swap usage</td><td>${swapPct}% (${formatBytes(swapUsedB)} of ${ct?.swap_max_mb || 0} MiB)<div class="bar" style="margin-top:4px;"><div class="bar-fill" style="width:${swapPct}%"></div></div></td></tr>
             <tr><td>Bootdisk size</td><td>${diskTotalB > 0 ? `${diskPct}% (${formatBytes(diskUsedB)} of <strong>${formatBytes(diskTotalB)}</strong>)<div class="bar" style="margin-top:4px;"><div class="bar-fill" style="width:${diskPct}%"></div></div>` : `<code>${esc(ct?.rootfs_path || `/var/lib/lxc/${state.scopeId}/rootfs`)}</code>`}</td></tr>
-            <tr><td>IPs</td><td><code>${ct?.net_mode === "none" ? "-" : esc(ipDisplay)}</code> (<code>${ct?.net_mode === "none" ? "No NIC" : ct?.net_mode === "nat" ? "NAT (ceronat0)" : esc(ct?.bridge || "vmbr0")}</code>)</td></tr>
+            <tr><td>IPs</td><td><code>${ct?.net_mode === "none" ? "-" : esc(ipDisplay)}</code> (<code>${ct?.net_mode === "none" ? "No NIC" : ct?.net_mode === "nat" ? "NAT (thurnat0)" : esc(ct?.bridge || "vmbr0")}</code>)</td></tr>
           </tbody></table></section>
         ${renderNotesPanel()}
       </div>
@@ -3162,7 +3162,7 @@ function renderMain() {
   } else if (state.scopeType === "peerstorage") {
     const [pNode, poolId = "local"] = String(state.scopeId).split("::");
     const peer = (state.clusterPeers || []).find((p) => p.name === pNode);
-    const pool = (peer?.pools || []).find((p) => p.id === poolId) || { id: poolId, kind: "dir", target: "/var/lib/cero-ve", mountpoint: "/var/lib/cero-ve", content: "images, isos, backups, templates", used_bytes: 0, total_bytes: 0 };
+    const pool = (peer?.pools || []).find((p) => p.id === poolId) || { id: poolId, kind: "dir", target: "/var/lib/thur-dev", mountpoint: "/var/lib/thur-dev", content: "images, isos, backups, templates", used_bytes: 0, total_bytes: 0 };
     const pd = state.peerDetail;
     const pSt = `?storage=${encodeURIComponent(pool.id)}`;
     heading = `Storage '${pool.id}' (${pNode}) - ${formatTabTitle(state.tab)}`;
@@ -3227,7 +3227,7 @@ function renderMain() {
         <div class="bar"><div class="bar-fill" style="width:${diskPct}%"></div></div></section>`;
     }
   } else {
-    const pool = state.pools.find((p) => p.id === state.scopeId) || { id: state.scopeId || "local", kind: "dir", target: "/var/lib/cero-ve", mountpoint: "/var/lib/cero-ve", content: "images, isos, backups, templates" };
+    const pool = state.pools.find((p) => p.id === state.scopeId) || { id: state.scopeId || "local", kind: "dir", target: "/var/lib/thur-dev", mountpoint: "/var/lib/thur-dev", content: "images, isos, backups, templates" };
     heading = `Storage '${pool.id}' - ${formatTabTitle(state.tab)}`;
     if (state.tab === "vmdisks") {
       const diskRows = [];
@@ -3337,7 +3337,7 @@ function renderMain() {
         <tbody>${filteredLocal.map((lt) => `<tr><td><code>${esc(lt.volid || `${pool.id}:vztmpl/${lt.name}`)}</code></td><td>${lt.modified ? formatDateTime(lt.modified) : "-"}</td><td><code>${esc(lt.format)}</code></td><td>${formatBytes(lt.size_bytes)}</td><td><button type="button" class="btn-danger btn-xs" data-local-tpl-del="${esc(lt.name)}">Remove</button></td></tr>`).join("") || `<tr><td colspan="5">${lq ? "No matching CT templates." : `No CT templates downloaded yet. Click <strong>Templates</strong> to browse 130+ OS &amp; TurnKey images.`}</td></tr>`}</tbody></table></div></section>`;
     } else if (state.tab === "backups") {
       html = `<section class="panel"><div class="panel-head"><h2>All Backups (Restore / File-Level Restore / Encrypt / Remote Sync)</h2><div class="action-row"><button type="button" class="btn-primary btn-xs" data-toggle-drawer="bak-upload">Upload Backup</button></div></div>
-        ${state.openDrawer === "bak-upload" ? `<form id="upload-bak-form" class="drawer-form field-row" style="align-items:end;"><div class="field-group" style="margin:0;"><label>Upload Backup (.tar.zst / .vma.zst / .vma / .enc - Proxmox VM &amp; LXC + Cero VE)</label><input id="bak-file" name="file" type="file" accept=".zst,.gz,.xz,.tar,.tgz,.lzo,.vma,.enc" required /></div><button type="submit" id="upload-bak-btn" class="btn-primary">Upload</button></form><div id="bak-upload-bar-wrap" hidden style="margin:8px 0;"><div class="progress-bar"><div id="bak-upload-bar-fill" class="progress-fill" style="width:0%"></div></div><span id="bak-upload-bar-pct" class="muted">0%</span></div>` : ""}
+        ${state.openDrawer === "bak-upload" ? `<form id="upload-bak-form" class="drawer-form field-row" style="align-items:end;"><div class="field-group" style="margin:0;"><label>Upload Backup (.tar.zst / .vma.zst / .vma / .enc - Proxmox VM &amp; LXC + Thur-dev)</label><input id="bak-file" name="file" type="file" accept=".zst,.gz,.xz,.tar,.tgz,.lzo,.vma,.enc" required /></div><button type="submit" id="upload-bak-btn" class="btn-primary">Upload</button></form><div id="bak-upload-bar-wrap" hidden style="margin:8px 0;"><div class="progress-bar"><div id="bak-upload-bar-fill" class="progress-fill" style="width:0%"></div></div><span id="bak-upload-bar-pct" class="muted">0%</span></div>` : ""}
         <div class="table-wrap"><table><thead><tr><th>Archive</th><th>Size</th><th>Notes</th><th>Actions</th></tr></thead><tbody>${state.backups.map((b) => `<tr><td>${b.protected ? `${ico("lock", "ico-sm")} ` : ""}<code>${esc(b.name)}</code></td><td>${formatBytes(b.size_bytes)}</td><td>${esc(b.notes || "-")}</td><td><div class="action-row"><button type="button" class="btn-primary btn-xs" data-bak-restore="${esc(b.name)}">Restore</button><button type="button" class="btn-secondary btn-xs" data-bak-config="${esc(b.name)}">Show Config</button><a class="btn-secondary btn-xs" href="/api/v1/backups/${encodeURIComponent(b.name)}/download${storageQS()}" download>Download</a><button type="button" class="btn-secondary btn-xs" data-bak-lock="${esc(b.name)}|${b.protected ? "0" : "1"}">${b.protected ? "Unlock" : "Lock"}</button><button type="button" class="btn-secondary btn-xs" data-bak-note="${esc(b.name)}">Note</button>${b.name.endsWith(".tar.zst") || b.name.endsWith(".tar.gz") ? `<button type="button" class="btn-secondary btn-xs" data-bak-files="${esc(b.name)}">File Restore</button>` : ""}${b.name.endsWith(".enc") ? "" : `<button type="button" class="btn-secondary btn-xs" data-bak-enc="${esc(b.name)}">Encrypt</button>`}<button type="button" class="btn-secondary btn-xs" data-bak-sync="${esc(b.name)}">Sync Remote</button>${b.protected ? "" : `<button type="button" class="btn-danger btn-xs" data-bak-del="${esc(b.name)}">Remove</button>`}</div></td></tr>`).join("") || `<tr><td colspan="4">No backups. Upload a <code>.tar.zst</code> / <code>vzdump-*.vma.zst</code> / <code>vzdump-lxc-*.tar.zst</code> archive or run a backup from a VM/CT.</td></tr>`}</tbody></table></div></section>
         ${state.backupFileArchive ? `<section class="panel"><div class="panel-head"><h2>File-Level Restore: <code>${esc(state.backupFileArchive)}</code></h2><button type="button" class="btn-secondary btn-xs" id="close-bak-files">Close</button></div>
           <div class="table-wrap" style="max-height:300px;overflow:auto;"><table><thead><tr><th>File Path inside Archive</th><th>Action</th></tr></thead><tbody>${(state.backupFiles || []).map((fp) => `<tr><td><code>${esc(fp)}</code></td><td><a class="btn-secondary btn-xs" href="/api/v1/backups/${encodeURIComponent(state.backupFileArchive)}/download-file?path=${encodeURIComponent(fp)}${storageQS() ? `&storage=${encodeURIComponent(state.scopeId)}` : ""}" download>Download</a></td></tr>`).join("") || `<tr><td colspan="2">No files listed.</td></tr>`}</tbody></table></div></section>` : ""}`;
@@ -3573,7 +3573,7 @@ async function connectShell(target) {
           const r = Math.max(18, Math.floor(((box.clientHeight || 420) - 16) / 17.5));
           try { term.resize(c, r); } catch {}
           if (ws === shellWs && ws.readyState === WebSocket.OPEN) {
-            ws.send(`\x1bcero-resize:${c}x${r}`);
+            ws.send(`\x1bthur-dev-resize:${c}x${r}`);
           }
         }, 120);
       });
@@ -3634,8 +3634,8 @@ async function connectInlineVnc(vmId, peerNode = "") {
 function initSplitters() {
   const shell = $("#app-shell");
   if (!shell) return;
-  const savedTree = localStorage.getItem("cero-w-tree");
-  const savedDock = localStorage.getItem("cero-h-dock");
+  const savedTree = localStorage.getItem("thur-dev-w-tree");
+  const savedDock = localStorage.getItem("thur-dev-h-dock");
   if (savedTree) shell.style.setProperty("--tree-w", savedTree);
   if (savedDock) shell.style.setProperty("--dock-h", savedDock);
 
@@ -3657,8 +3657,8 @@ function initSplitters() {
       el.addEventListener("pointerup", onUp);
     });
   };
-  wireDrag($("#split-tree"), "x", "--tree-w", "cero-w-tree", 180, 420, (e) => e.clientX);
-  wireDrag($("#split-dock"), "y", "--dock-h", "cero-h-dock", 90, 380, (e) => window.innerHeight - e.clientY);
+  wireDrag($("#split-tree"), "x", "--tree-w", "thur-dev-w-tree", 180, 420, (e) => e.clientX);
+  wireDrag($("#split-dock"), "y", "--dock-h", "thur-dev-h-dock", 90, 380, (e) => window.innerHeight - e.clientY);
 }
 
 function appendShell(txt) {
@@ -3700,7 +3700,7 @@ function renderSearchPopover(query) {
     pop.innerHTML = "";
     return;
   }
-  const host = state.telemetry?.hostname || "cerove";
+  const host = state.telemetry?.hostname || "Thur-dev";
   const results = [];
   if (host.toLowerCase().includes(q) || "node".includes(q)) {
     results.push({ scope: "node", id: host, badge: "Node", label: host, sub: "Local Hypervisor Node" });
@@ -3762,7 +3762,7 @@ function renderSearchPopover(query) {
 
 async function openTaskViewer(taskId, taskNode = "") {
   if (state.taskPollTimer) { clearTimeout(state.taskPollTimer); state.taskPollTimer = null; }
-  const localHost = state.telemetry?.hostname || "cerove";
+  const localHost = state.telemetry?.hostname || "Thur-dev";
   const effectiveNode = taskNode || state.activeTaskNode || "";
   const isPeerTask = effectiveNode && effectiveNode !== localHost;
   state.activeTaskId = taskId;
@@ -3827,8 +3827,8 @@ function bindEvents() {
         totp_code: String(fd.get("totp_code") || ""),
         realm: realmVal,
       });
-      if ($("#login-save-user")?.checked) localStorage.setItem("cero-saved-user", uname);
-      else localStorage.removeItem("cero-saved-user");
+      if ($("#login-save-user")?.checked) localStorage.setItem("thur-dev-saved-user", uname);
+      else localStorage.removeItem("thur-dev-saved-user");
       $("#login-totp-group").hidden = true;
       $("#login-pass").value = "";
       if ($("#login-totp")) $("#login-totp").value = "";
@@ -3863,7 +3863,7 @@ function bindEvents() {
     state.lastTotpSecret = "";
     state.lastRecoveryCodes = [];
     state.clusterPeers = [];
-    try { sessionStorage.removeItem("cero-cluster-peers"); } catch {}
+    try { sessionStorage.removeItem("thur-dev-cluster-peers"); } catch {}
     closeActiveConsoles();
     renderAuth();
     await api("/auth/logout", "POST").catch(() => {});
@@ -3921,7 +3921,7 @@ function bindEvents() {
     $("#app-shell")?.classList.toggle("dock-collapsed", state.dockCollapsed);
     $("#toggle-dock-btn").textContent = state.dockCollapsed ? "Expand" : "Collapse";
     $("#topbar-tasks-btn")?.setAttribute("aria-expanded", state.dockCollapsed ? "false" : "true");
-    localStorage.setItem("fathur-dev-dock-collapsed", state.dockCollapsed ? "1" : "0");
+    localStorage.setItem("thur-dev-dock-collapsed", state.dockCollapsed ? "1" : "0");
   };
   const toggleDock = () => {
     state.dockCollapsed = !state.dockCollapsed;
@@ -3933,7 +3933,7 @@ function bindEvents() {
     state.sidebarCollapsed = !state.sidebarCollapsed;
     $("#app-shell")?.classList.toggle("sidebar-collapsed", state.sidebarCollapsed);
     $("#toggle-sidebar-btn")?.setAttribute("aria-expanded", state.sidebarCollapsed ? "false" : "true");
-    localStorage.setItem("fathur-dev-sidebar-collapsed", state.sidebarCollapsed ? "1" : "0");
+    localStorage.setItem("thur-dev-sidebar-collapsed", state.sidebarCollapsed ? "1" : "0");
   });
 
   $("#tree-search").addEventListener("input", (e) => {
@@ -4148,7 +4148,7 @@ function bindEvents() {
   });
 
   function clusterNodeOptions(selectedNode = "") {
-    const localHost = state.telemetry?.hostname || "cerove";
+    const localHost = state.telemetry?.hostname || "Thur-dev";
     const defNode = selectedNode || (state.scopeType === "peernode" ? state.scopeId : localHost);
     const nodes = [localHost, ...(state.clusterPeers || []).filter((p) => p.online).map((p) => p.name)];
     return [...new Set(nodes)].map((n) => `<option value="${esc(n)}" ${n === defNode ? "selected" : ""}>${esc(n)}</option>`).join("");
@@ -4167,7 +4167,7 @@ function bindEvents() {
   }
 
   async function loadVmWizardNodeResources(targetNode) {
-    const localHost = state.telemetry?.hostname || "cerove";
+    const localHost = state.telemetry?.hostname || "Thur-dev";
     const isPeer = Boolean(targetNode && targetNode !== localHost);
     const peer = isPeer ? (state.clusterPeers || []).find((p) => p.name === targetNode) : null;
     const bridges = peer?.telemetry?.bridges?.length ? peer.telemetry.bridges : (state.telemetry?.bridges || ["vmbr0"]);
@@ -4186,7 +4186,7 @@ function bindEvents() {
   }
 
   async function loadCtWizardNodeResources(targetNode) {
-    const localHost = state.telemetry?.hostname || "cerove";
+    const localHost = state.telemetry?.hostname || "Thur-dev";
     const isPeer = Boolean(targetNode && targetNode !== localHost);
     const peer = isPeer ? (state.clusterPeers || []).find((p) => p.name === targetNode) : null;
     const bridges = peer?.telemetry?.bridges?.length ? peer.telemetry.bridges : (state.telemetry?.bridges || ["vmbr0"]);
@@ -4210,7 +4210,7 @@ function bindEvents() {
       state.rpools = rp.data || [];
     }
     if ($("#vm-node")) $("#vm-node").innerHTML = clusterNodeOptions(overrideNode);
-    const selNode = $("#vm-node")?.value || state.telemetry?.hostname || "cerove";
+    const selNode = $("#vm-node")?.value || state.telemetry?.hostname || "Thur-dev";
     await loadVmWizardNodeResources(selNode);
     if ($("#vm-rpool")) $("#vm-rpool").innerHTML = [`<option value="">None</option>`, ...state.rpools.map((r) => `<option value="${esc(r.id)}">${esc(r.id)}</option>`)].join("");
     const isoRadio = $("#create-vm-form")?.querySelector('input[name="os_media"][value="iso"]');
@@ -4249,7 +4249,7 @@ function bindEvents() {
       state.rpools = rp.data || [];
     }
     if ($("#ct-node")) $("#ct-node").innerHTML = clusterNodeOptions(overrideNode);
-    const selNode = $("#ct-node")?.value || state.telemetry?.hostname || "cerove";
+    const selNode = $("#ct-node")?.value || state.telemetry?.hostname || "Thur-dev";
     await loadCtWizardNodeResources(selNode);
     if ($("#ct-rpool")) $("#ct-rpool").innerHTML = [`<option value="">None</option>`, ...state.rpools.map((r) => `<option value="${esc(r.id)}">${esc(r.id)}</option>`)].join("");
     $("#ct-error").hidden = true;
@@ -4289,7 +4289,7 @@ function bindEvents() {
         ["Network", (() => {
           const nm = String(fd.get("net_mode") || "bridge");
           if (nm === "none") return "None (No NIC)";
-          const brLabel = nm === "nat" ? "NAT (ceronat0)" : `${fd.get("bridge")}${fd.get("vlan") ? ` (VLAN ${fd.get("vlan")})` : ""}`;
+          const brLabel = nm === "nat" ? "NAT (thurnat0)" : `${fd.get("bridge")}${fd.get("vlan") ? ` (VLAN ${fd.get("vlan")})` : ""}`;
           return `${brLabel} · ${fd.get("ct_ip4_mode") === "static" && fd.get("ip_cidr") ? `${fd.get("ip_cidr")} gw ${fd.get("gateway") || "-"}` : "DHCP"}${fd.get("ipv6_cidr") ? ` · IPv6 ${fd.get("ipv6_cidr")}` : ""}${fd.get("rate_mbps") ? ` · ${fd.get("rate_mbps")} MB/s` : ""}`;
         })()],
         ["DNS", `${fd.get("searchdomain") ? `domain=${fd.get("searchdomain")} ` : ""}${fd.get("dns") || "Host default"}`],
@@ -4393,7 +4393,7 @@ function bindEvents() {
     if (e.target.id === "vm-iso-storage") {
       const st = encodeURIComponent(e.target.value || "local");
       const targetNode = $("#vm-node")?.value || "";
-      const localHost = state.telemetry?.hostname || "cerove";
+      const localHost = state.telemetry?.hostname || "Thur-dev";
       const req = (targetNode && targetNode !== localHost)
         ? api("/cluster/proxy", "POST", { node: targetNode, method: "GET", path: `/api/v1/storage/isos?storage=${st}` })
         : api(`/storage/isos?storage=${st}`);
@@ -4407,7 +4407,7 @@ function bindEvents() {
     if (e.target.id === "ct-tpl-storage") {
       const st = encodeURIComponent(e.target.value || "local");
       const targetNode = $("#ct-node")?.value || "";
-      const localHost = state.telemetry?.hostname || "cerove";
+      const localHost = state.telemetry?.hostname || "Thur-dev";
       const req = (targetNode && targetNode !== localHost)
         ? api("/cluster/proxy", "POST", { node: targetNode, method: "GET", path: `/api/v1/storage/lxc-templates?storage=${st}` })
         : api(`/storage/lxc-templates?storage=${st}`);
@@ -4577,7 +4577,7 @@ function bindEvents() {
     e.preventDefault();
     const fd = new FormData(e.target);
     try {
-      const localHost = state.telemetry?.hostname || "cerove";
+      const localHost = state.telemetry?.hostname || "Thur-dev";
       const targetNode = String(fd.get("node") || localHost).trim();
       const isPeer = targetNode && targetNode !== localHost;
       const idRaw = String(fd.get("id") || "").trim();
@@ -4645,7 +4645,7 @@ function bindEvents() {
     $("#ct-error").hidden = true;
     if (finishBtn) { finishBtn.disabled = true; finishBtn.textContent = "Creating..."; }
     try {
-      const localHost = state.telemetry?.hostname || "cerove";
+      const localHost = state.telemetry?.hostname || "Thur-dev";
       const targetNode = String(fd.get("node") || localHost).trim();
       const isPeer = targetNode && targetNode !== localHost;
       const name = String(fd.get("name"));
@@ -4732,7 +4732,7 @@ function bindEvents() {
     }
     if (e.target.id === "tv-stop-btn" && state.activeTaskId) {
       try {
-        const localHost = state.telemetry?.hostname || "cerove";
+        const localHost = state.telemetry?.hostname || "Thur-dev";
         const r = state.activeTaskNode && state.activeTaskNode !== localHost
           ? await api("/cluster/proxy", "POST", { node: state.activeTaskNode, method: "POST", path: `/api/v1/tasks/${encodeURIComponent(state.activeTaskId)}/cancel` })
           : await api(`/tasks/${encodeURIComponent(state.activeTaskId)}/cancel`, "POST");
@@ -5032,14 +5032,14 @@ function bindEvents() {
     if (e.target.id === "shell-connect-btn") { connectShell(state.shellTarget); return; }
     if (e.target.id === "node-quick-shell" || e.target.closest("[data-node-shell]")) {
       state.scopeType = "node";
-      state.scopeId = state.telemetry?.hostname || "cerove";
+      state.scopeId = state.telemetry?.hostname || "Thur-dev";
       state.tab = "shell";
       renderAll();
       connectShell("host");
       return;
     }
     const nodePwr = e.target.closest("[data-node-power]");
-    if (nodePwr && (await uiConfirm("Host Power Action", `Are you sure you want to ${nodePwr.dataset.nodePower} host '${state.telemetry?.hostname || "cerove"}'?`))) {
+    if (nodePwr && (await uiConfirm("Host Power Action", `Are you sure you want to ${nodePwr.dataset.nodePower} host '${state.telemetry?.hostname || "Thur-dev"}'?`))) {
       try { await api(`/node/power/${nodePwr.dataset.nodePower}`, "POST"); flash(`Host ${nodePwr.dataset.nodePower} initiated.`); }
       catch (err) { state.error = err.message; renderMain(); }
       return;
@@ -5858,7 +5858,7 @@ function bindEvents() {
     if (vmMig) {
       const id = vmMig.dataset.vmMigrate;
       if (!state.clusterPeers?.length) await api("/cluster/peers").then((r) => { state.clusterPeers = r.data || []; }).catch(() => {});
-      const localHost = state.telemetry?.hostname || "cerove";
+      const localHost = state.telemetry?.hostname || "Thur-dev";
       const srcNode = vmMig.dataset.sourceNode || localHost;
       if ($("#mgm-title")) $("#mgm-title").textContent = `Migrate VM ${id}${srcNode !== localHost ? ` (from ${srcNode})` : ""}`;
       if ($("#mgm-kind")) $("#mgm-kind").value = "vm";
@@ -6000,7 +6000,7 @@ function bindEvents() {
     if (ctMig) {
       const cname = ctMig.dataset.ctMigrate;
       if (!state.clusterPeers?.length) await api("/cluster/peers").then((r) => { state.clusterPeers = r.data || []; }).catch(() => {});
-      const localHost = state.telemetry?.hostname || "cerove";
+      const localHost = state.telemetry?.hostname || "Thur-dev";
       const srcNode = ctMig.dataset.sourceNode || localHost;
       if ($("#mgm-title")) $("#mgm-title").textContent = `Migrate CT '${cname}'${srcNode !== localHost ? ` (from ${srcNode})` : ""}`;
       if ($("#mgm-kind")) $("#mgm-kind").value = "ct";
@@ -6261,7 +6261,7 @@ function bindEvents() {
           id: String(fd.get("id") || ""),
           kind: String(fd.get("kind") || "pci"),
           device_id: String(fd.get("device_id") || ""),
-          node: state.telemetry?.hostname || "cerove",
+          node: state.telemetry?.hostname || "Thur-dev",
           comment: String(fd.get("comment") || ""),
         });
         e.target.reset(); flash("Hardware resource mapping saved."); await refreshAll();
@@ -6789,7 +6789,7 @@ function bindEvents() {
           org: String(fd.get("org") || "").trim(),
           bucket: String(fd.get("bucket") || "").trim(),
           token: String(fd.get("token") || "").trim(),
-          prefix: String(fd.get("prefix") || "cero").trim(),
+          prefix: String(fd.get("prefix") || "thur_dev").trim(),
         });
         state.metricConfig = res.data || state.metricConfig;
         flash("Metric server configuration saved.");
@@ -7070,8 +7070,8 @@ function bindEvents() {
       e.preventDefault();
       const fd = new FormData(e.target);
       const val = String(fd.get("tag_colors") || "").trim();
-      localStorage.setItem("cero-tag-colors", val);
-      try { await api("/notes", "PUT", { key: "cero-tag-colors", text: val }); state.notes["cero-tag-colors"] = val; flash("Tag colors updated."); renderAll(); }
+      localStorage.setItem("thur-dev-tag-colors", val);
+      try { await api("/notes", "PUT", { key: "thur-dev-tag-colors", text: val }); state.notes["thur-dev-tag-colors"] = val; flash("Tag colors updated."); renderAll(); }
       catch (err) { state.error = err.message; renderMain(); }
       return;
     }
@@ -7343,7 +7343,7 @@ function bindEvents() {
       const fd = new FormData(e.target);
       const kind = String(fd.get("kind"));
       const src = String(fd.get("source_id"));
-      const localHost = state.telemetry?.hostname || "cerove";
+      const localHost = state.telemetry?.hostname || "Thur-dev";
       const srcNode = String(fd.get("source_node") || "").trim();
       const target = String(fd.get("target_node") || "").trim();
       if (!target) { await uiAlert("Target Required", "Select or add a target cluster peer node first."); return; }
@@ -7523,12 +7523,12 @@ function maybeEnterPopoutMode() {
   $("#split-dock")?.setAttribute("hidden", "");
   $("#main-toolbar")?.setAttribute("hidden", "");
   if (popVnc) {
-    document.title = `fathur-dev noVNC VM ${popVnc}${popNode ? ` @ ${popNode}` : ""}`;
+    document.title = `Thur-dev noVNC VM ${popVnc}${popNode ? ` @ ${popNode}` : ""}`;
     $("#main-content").innerHTML = `<section class="panel" style="padding:10px 12px;"><div class="panel-head" style="margin-bottom:8px;"><h2>VM ${esc(popVnc)} noVNC Console${popNode ? ` (${esc(popNode)})` : ""}</h2><div class="action-row"><button type="button" class="btn-secondary btn-sm" id="inline-vnc-cad">Ctrl+Alt+Del</button><button type="button" class="btn-secondary btn-sm" id="inline-vnc-clip">Clipboard</button><button type="button" class="btn-secondary btn-sm" id="inline-vnc-scale">Scale</button><button type="button" class="btn-secondary btn-sm" id="inline-vnc-fs">Fullscreen</button></div></div><div id="inline-vnc-screen" class="vnc-screen" style="height:calc(100vh - 140px);"></div><p class="helper-text" id="inline-vnc-status" style="margin-top:8px;">Connecting to noVNC...</p></section>`;
     connectInlineVnc(Number(popVnc), popNode);
     return true;
   }
-  document.title = `fathur-dev Console (${popTarget})`;
+  document.title = `Thur-dev Console (${popTarget})`;
   $("#main-content").innerHTML = renderShellPane(popTarget);
   const box = $("#shell-output-box");
   if (box) box.style.height = "calc(100vh - 130px)";
@@ -7538,17 +7538,17 @@ function maybeEnterPopoutMode() {
 
 async function boot() {
   document.documentElement.setAttribute("data-theme", "dark");
-  state.sidebarCollapsed = localStorage.getItem("fathur-dev-sidebar-collapsed") === "1";
+  state.sidebarCollapsed = localStorage.getItem("thur-dev-sidebar-collapsed") === "1";
   $("#app-shell")?.classList.toggle("sidebar-collapsed", state.sidebarCollapsed);
   $("#toggle-sidebar-btn")?.setAttribute("aria-expanded", state.sidebarCollapsed ? "false" : "true");
-  state.dockCollapsed = localStorage.getItem("fathur-dev-dock-collapsed") !== "0";
+  state.dockCollapsed = localStorage.getItem("thur-dev-dock-collapsed") !== "0";
   $("#app-shell")?.classList.toggle("dock-collapsed", state.dockCollapsed);
   $("#toggle-dock-btn").textContent = state.dockCollapsed ? "Expand" : "Collapse";
   $("#topbar-tasks-btn")?.setAttribute("aria-expanded", state.dockCollapsed ? "false" : "true");
-  const savedUser = localStorage.getItem("cero-saved-user");
+  const savedUser = localStorage.getItem("thur-dev-saved-user");
   if (savedUser && $("#login-user")) $("#login-user").value = savedUser;
   try {
-    const cachedPeers = JSON.parse(sessionStorage.getItem("cero-cluster-peers") || "null");
+    const cachedPeers = JSON.parse(sessionStorage.getItem("thur-dev-cluster-peers") || "null");
     if (Array.isArray(cachedPeers)) state.clusterPeers = cachedPeers;
   } catch {}
   bindEvents();

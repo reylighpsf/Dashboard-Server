@@ -130,7 +130,7 @@ pub struct UpsertHaRequest {
     pub enabled: Option<bool>,
 }
 
-const HA_MAINTENANCE_FILE: &str = "/etc/cero-ve/ha-maintenance.json";
+const HA_MAINTENANCE_FILE: &str = "/etc/thur-dev/ha-maintenance.json";
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct HaMaintenanceState {
@@ -152,7 +152,7 @@ pub fn set_ha_maintenance(node: &str, enabled: bool) -> Result<HaMaintenanceStat
     if enabled {
         st.maintenance_nodes.push(clean);
     }
-    let _ = fs::create_dir_all("/etc/cero-ve");
+    let _ = fs::create_dir_all("/etc/thur-dev");
     fs::write(HA_MAINTENANCE_FILE, serde_json::to_string_pretty(&st).map_err(|e| e.to_string())?)
         .map_err(|e| e.to_string())?;
     Ok(st)
@@ -162,7 +162,7 @@ pub async fn evacuate_node_ha_guests(node: &str) -> Vec<String> {
     let mut log = Vec::new();
     let local_host = fs::read_to_string("/etc/hostname")
         .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "cerove".into());
+        .unwrap_or_else(|_| "thur-dev".into());
     if node != local_host {
         return log;
     }
@@ -376,10 +376,10 @@ pub fn create_cluster(req: CreateClusterRequest) -> Result<ClusterState, String>
     ensure_dirs()?;
     let name = sanitize_tag(&req.cluster_name)?;
     let now = now_secs();
-    let token = format!("cero-join-{}", crate::auth::random_hex(24));
+    let token = format!("thur-dev-join-{}", crate::auth::random_hex(24));
     let local_host = fs::read_to_string("/etc/hostname")
         .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "cerove".into());
+        .unwrap_or_else(|_| "thur-dev".into());
     let primary_endpoint = detect_primary_endpoint(req.endpoint.as_deref(), &[]);
 
     let state = ClusterState {
@@ -534,7 +534,7 @@ pub fn delete_ha_affinity(name: &str) -> Result<Vec<HaAffinityRule>, String> {
 }
 
 fn load_watchdog_cfg() -> HaWatchdogConfig {
-    fs::read_to_string("/etc/cero-ve/ha-watchdog.json")
+    fs::read_to_string("/etc/thur-dev/ha-watchdog.json")
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_default()
@@ -545,17 +545,17 @@ pub fn get_watchdog_cfg() -> HaWatchdogConfig {
 }
 
 pub fn save_watchdog_cfg(cfg: HaWatchdogConfig) -> Result<HaWatchdogConfig, String> {
-    let _ = fs::create_dir_all("/etc/cero-ve");
+    let _ = fs::create_dir_all("/etc/thur-dev");
     let json = serde_json::to_string_pretty(&cfg).map_err(|e| e.to_string())?;
-    crate::auth::write_secret_file(Path::new("/etc/cero-ve/ha-watchdog.json"), &json)?;
+    crate::auth::write_secret_file(Path::new("/etc/thur-dev/ha-watchdog.json"), &json)?;
     let _ = fs::create_dir_all("/etc/modules-load.d");
     if cfg.softdog_enabled {
-        let _ = fs::write("/etc/modules-load.d/cero-softdog.conf", "softdog\n");
+        let _ = fs::write("/etc/modules-load.d/thur-dev-softdog.conf", "softdog\n");
         let _ = std::process::Command::new("modprobe")
             .args(["softdog", "soft_margin=30"])
             .status();
     } else {
-        let _ = fs::remove_file("/etc/modules-load.d/cero-softdog.conf");
+        let _ = fs::remove_file("/etc/modules-load.d/thur-dev-softdog.conf");
     }
     Ok(cfg)
 }
@@ -579,7 +579,7 @@ async fn push_ha_state_to_alive_peers(peers: &[ClusterNode], local_host: &str, f
                 "-o", "ConnectTimeout=5",
                 "-o", "StrictHostKeyChecking=accept-new",
                 &hp.to_string_lossy(),
-                &format!("root@{host}:/var/lib/cero-ve/ha.json"),
+                &format!("root@{host}:/var/lib/thur-dev/ha.json"),
             ])
             .status()
             .await;
@@ -595,7 +595,7 @@ pub fn upsert_ha_resource(req: UpsertHaRequest) -> Result<Vec<HaResource>, Strin
     let mut list = list_ha_resources();
     let local_host = fs::read_to_string("/etc/hostname")
         .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "cerove".into());
+        .unwrap_or_else(|_| "thur-dev".into());
     let rtype = if req.resource_type.as_deref() == Some("ct") { "ct" } else { "vm" };
     let desired_state = match req.desired_state.trim().to_lowercase().as_str() {
         "stopped" => "stopped",
@@ -654,7 +654,7 @@ pub async fn run_ha_watchdog() {
         let ha_list = list_ha_resources();
         let local_host = fs::read_to_string("/etc/hostname")
             .map(|s| s.trim().to_string())
-            .unwrap_or_else(|_| "cerove".into());
+            .unwrap_or_else(|_| "thur-dev".into());
 
         let mut fenced_peers: Vec<String> = Vec::new();
         let mut peer_loads: Vec<(String, f64)> = Vec::new();
@@ -1103,7 +1103,7 @@ async fn peer_http_get(
     if let Some(h) = auth.and_then(|a| curl_cfg_header("Authorization", a)) {
         hdrs.push_str(&h);
     }
-    if let Some(h) = cluster_token.filter(|s| !s.is_empty()).and_then(|t| curl_cfg_header("X-Cero-Cluster-Token", t)) {
+    if let Some(h) = cluster_token.filter(|s| !s.is_empty()).and_then(|t| curl_cfg_header("X-Thur-Cluster-Token", t)) {
         hdrs.push_str(&h);
     }
     let mut cmd = tokio::process::Command::new("curl");
@@ -1147,7 +1147,7 @@ pub fn seed_cluster_peers_from_config() -> Vec<ClusterPeerOverview> {
     let Some(cl) = load_cluster() else { return Vec::new() };
     let local_host = fs::read_to_string("/etc/hostname")
         .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "cerove".into());
+        .unwrap_or_else(|_| "thur-dev".into());
     seed_peers_from_nodes(&cl.nodes, &local_host)
 }
 
@@ -1157,7 +1157,7 @@ pub async fn fetch_cluster_peers(cookie: Option<&str>, auth: Option<&str>) -> Ve
     let ctok = std::sync::Arc::new(cl.join_token);
     let local_host = fs::read_to_string("/etc/hostname")
         .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "cerove".into());
+        .unwrap_or_else(|_| "thur-dev".into());
     let ck = cookie.map(str::to_string);
     let au = auth.map(str::to_string);
     let mut set = tokio::task::JoinSet::new();
@@ -1244,7 +1244,7 @@ pub async fn proxy_peer_api(
         hdrs.push_str(&h);
     }
     if !cl.join_token.is_empty() {
-        if let Some(h) = curl_cfg_header("X-Cero-Cluster-Token", &cl.join_token) {
+        if let Some(h) = curl_cfg_header("X-Thur-Cluster-Token", &cl.join_token) {
             hdrs.push_str(&h);
         }
     }
@@ -1305,7 +1305,7 @@ pub async fn proxy_peer_upload(
         .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
         .collect();
     let fname = if safe_name.is_empty() { "upload.bin".to_string() } else { safe_name };
-    let tmp_path = format!("/run/cero-ve/proxy-up-{}-{}.tmp", std::process::id(), now_secs());
+    let tmp_path = format!("/run/thur-dev/proxy-up-{}-{}.tmp", std::process::id(), now_secs());
     crate::auth::write_secret_file(Path::new(&tmp_path), "")?;
     fs::write(&tmp_path, bytes).map_err(|e| format!("Failed writing proxy temp file: {e}"))?;
 
@@ -1317,7 +1317,7 @@ pub async fn proxy_peer_upload(
         hdrs.push_str(&h);
     }
     if !cl.join_token.is_empty() {
-        if let Some(h) = curl_cfg_header("X-Cero-Cluster-Token", &cl.join_token) {
+        if let Some(h) = curl_cfg_header("X-Thur-Cluster-Token", &cl.join_token) {
             hdrs.push_str(&h);
         }
     }
@@ -1368,12 +1368,12 @@ pub async fn proxy_peer_download_bytes(
         hdrs.push_str(&h);
     }
     if !cl.join_token.is_empty() {
-        if let Some(h) = curl_cfg_header("X-Cero-Cluster-Token", &cl.join_token) {
+        if let Some(h) = curl_cfg_header("X-Thur-Cluster-Token", &cl.join_token) {
             hdrs.push_str(&h);
         }
     }
-    let hdr_file = format!("/run/cero-ve/proxy-dl-{}-{}.hdr", std::process::id(), now_secs());
-    let _ = fs::create_dir_all("/run/cero-ve");
+    let hdr_file = format!("/run/thur-dev/proxy-dl-{}-{}.hdr", std::process::id(), now_secs());
+    let _ = fs::create_dir_all("/run/thur-dev");
     let url = format!("{}{}", peer.endpoint.trim_end_matches('/'), api_path);
     let mut cmd = tokio::process::Command::new("curl");
     cmd.args(["-sk", "--max-time", "300", "-D", &hdr_file]);
@@ -1413,7 +1413,7 @@ pub async fn migrate_ct_to_peer(name: &str, target_node: &str, restart_on_target
     let host = extract_host(&peer.endpoint);
     let local_host = fs::read_to_string("/etc/hostname")
         .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "cerove".into());
+        .unwrap_or_else(|_| "thur-dev".into());
     if host.is_empty() || peer.name == local_host || is_loopback_host(&host) {
         return Err(format!("Refusing CT migration to local/loopback endpoint '{host}': sync cluster or fix node endpoint first"));
     }
@@ -1449,7 +1449,7 @@ pub async fn migrate_ct_to_peer(name: &str, target_node: &str, restart_on_target
                 "-o", "ConnectTimeout=5",
                 "-o", "StrictHostKeyChecking=accept-new",
                 &format!("root@{host}"),
-                "cero storage sync-mounts >/dev/null 2>&1 || true",
+                "thur-dev storage sync-mounts >/dev/null 2>&1 || true",
             ])
             .status()
             .await;
@@ -1501,7 +1501,7 @@ pub async fn migrate_ct_to_peer(name: &str, target_node: &str, restart_on_target
         if *is_shared {
             continue;
         }
-        let parent = Path::new(rv).parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "/var/lib/cero-ve/images".into());
+        let parent = Path::new(rv).parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "/var/lib/thur-dev/images".into());
         let _ = tokio::process::Command::new("ssh")
             .args([
                 "-o", "BatchMode=yes",
@@ -1530,14 +1530,14 @@ pub async fn migrate_ct_to_peer(name: &str, target_node: &str, restart_on_target
             return Err(String::from_utf8_lossy(&rs_raw.stderr).trim().to_string());
         }
     }
-    let ct_snap_dir = format!("/var/lib/cero-ve/snapshots/ct-{clean}/");
+    let ct_snap_dir = format!("/var/lib/thur-dev/snapshots/ct-{clean}/");
     if Path::new(&ct_snap_dir).exists() {
         let _ = tokio::process::Command::new("ssh")
             .args([
                 "-o", "BatchMode=yes",
                 "-o", "StrictHostKeyChecking=accept-new",
                 &format!("root@{host}"),
-                &format!("mkdir -p /var/lib/cero-ve/snapshots/ct-{clean}"),
+                &format!("mkdir -p /var/lib/thur-dev/snapshots/ct-{clean}"),
             ])
             .status()
             .await;
@@ -1546,7 +1546,7 @@ pub async fn migrate_ct_to_peer(name: &str, target_node: &str, restart_on_target
                 "-a",
                 "-e", "ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new",
                 &ct_snap_dir,
-                &format!("root@{host}:/var/lib/cero-ve/snapshots/ct-{clean}/"),
+                &format!("root@{host}:/var/lib/thur-dev/snapshots/ct-{clean}/"),
             ])
             .status()
             .await;
@@ -1579,7 +1579,7 @@ pub async fn migrate_ct_to_peer(name: &str, target_node: &str, restart_on_target
     if has_shared_vol {
         // Keep shared .raw volume intact; remove only source node container config and local volumes
         let _ = fs::remove_dir_all(format!("/var/lib/lxc/{clean}"));
-        let _ = fs::remove_dir_all(format!("/var/lib/cero-ve/snapshots/ct-{clean}"));
+        let _ = fs::remove_dir_all(format!("/var/lib/thur-dev/snapshots/ct-{clean}"));
         for (rv, is_shared) in &raw_vols {
             if !*is_shared {
                 let _ = fs::remove_file(rv);
@@ -1621,7 +1621,7 @@ pub async fn migrate_vm_to_peer(vmid: u32, target_node: &str, online: bool) -> R
     let host = extract_host(&peer.endpoint);
     let local_host = fs::read_to_string("/etc/hostname")
         .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "cerove".into());
+        .unwrap_or_else(|_| "thur-dev".into());
     if host.is_empty() || peer.name == local_host || is_loopback_host(&host) {
         return Err(format!("Refusing VM migration to local/loopback endpoint '{host}': sync cluster or fix node endpoint first"));
     }
@@ -1704,7 +1704,7 @@ pub async fn migrate_vm_to_peer(vmid: u32, target_node: &str, online: bool) -> R
                 "-o", "ConnectTimeout=5",
                 "-o", "StrictHostKeyChecking=accept-new",
                 &format!("root@{host}"),
-                "cero storage sync-mounts >/dev/null 2>&1 || true",
+                "thur-dev storage sync-mounts >/dev/null 2>&1 || true",
             ])
             .status()
             .await;
@@ -1737,7 +1737,7 @@ pub async fn migrate_vm_to_peer(vmid: u32, target_node: &str, online: bool) -> R
             "-o", "ConnectTimeout=5",
             "-o", "StrictHostKeyChecking=accept-new",
             &cfg.to_string_lossy(),
-            &format!("root@{host}:/var/lib/cero-ve/vms/{vmid}.json"),
+            &format!("root@{host}:/var/lib/thur-dev/vms/{vmid}.json"),
         ])
         .output()
         .await
@@ -1761,7 +1761,7 @@ pub async fn migrate_vm_to_peer(vmid: u32, target_node: &str, online: bool) -> R
                 "-o", "ConnectTimeout=5",
                 "-o", "StrictHostKeyChecking=accept-new",
                 &efi_src.to_string_lossy(),
-                &format!("root@{host}:/var/lib/cero-ve/vms/{fname}"),
+                &format!("root@{host}:/var/lib/thur-dev/vms/{fname}"),
             ])
             .status()
             .await;
@@ -1774,7 +1774,7 @@ pub async fn migrate_vm_to_peer(vmid: u32, target_node: &str, online: bool) -> R
                 "-o", "ConnectTimeout=5",
                 "-o", "StrictHostKeyChecking=accept-new",
                 &snaps_meta.to_string_lossy(),
-                &format!("root@{host}:/var/lib/cero-ve/vms/{vmid}.snaps.json"),
+                &format!("root@{host}:/var/lib/thur-dev/vms/{vmid}.snaps.json"),
             ])
             .status()
             .await;
@@ -1786,7 +1786,7 @@ pub async fn migrate_vm_to_peer(vmid: u32, target_node: &str, online: bool) -> R
                 "-a",
                 "-e", "ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new",
                 &format!("{}/", tpm_dir.to_string_lossy()),
-                &format!("root@{host}:/var/lib/cero-ve/tpm/vm-{vmid}/"),
+                &format!("root@{host}:/var/lib/thur-dev/tpm/vm-{vmid}/"),
             ])
             .status()
             .await;
@@ -1804,7 +1804,7 @@ pub async fn migrate_vm_to_peer(vmid: u32, target_node: &str, online: bool) -> R
                 continue;
             }
             local_drive_ids.push(drv_id.clone());
-            let parent = Path::new(dst_p).parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "/var/lib/cero-ve/images".into());
+            let parent = Path::new(dst_p).parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "/var/lib/thur-dev/images".into());
             let virt_size = std::process::Command::new("qemu-img")
                 .args(["info", "--output=json", &src_p.to_string_lossy()])
                 .output()
@@ -1905,7 +1905,7 @@ pub async fn migrate_vm_to_peer(vmid: u32, target_node: &str, online: bool) -> R
                 "-o", "ConnectTimeout=5",
                 "-o", "StrictHostKeyChecking=accept-new",
                 &format!("root@{host}"),
-                &format!("cero vm start-incoming {vmid} {mig_port}"),
+                &format!("thur-dev vm start-incoming {vmid} {mig_port}"),
             ])
             .output()
             .await
@@ -1934,7 +1934,7 @@ pub async fn migrate_vm_to_peer(vmid: u32, target_node: &str, online: bool) -> R
                     "-o", "ConnectTimeout=5",
                     "-o", "StrictHostKeyChecking=accept-new",
                     &format!("root@{host}"),
-                    &format!("cero vm nbd-export {vmid} {nbd_port} {}", local_drive_ids.join(" ")),
+                    &format!("thur-dev vm nbd-export {vmid} {nbd_port} {}", local_drive_ids.join(" ")),
                 ])
                 .output()
                 .await
@@ -2042,7 +2042,7 @@ pub async fn migrate_vm_to_peer(vmid: u32, target_node: &str, online: bool) -> R
                     "-o", "ConnectTimeout=5",
                     "-o", "StrictHostKeyChecking=accept-new",
                     &format!("root@{host}"),
-                    &format!("cero vm nbd-stop {vmid} >/dev/null 2>&1 || true"),
+                    &format!("thur-dev vm nbd-stop {vmid} >/dev/null 2>&1 || true"),
                 ])
                 .status()
                 .await;
@@ -2085,7 +2085,7 @@ pub async fn migrate_vm_to_peer(vmid: u32, target_node: &str, online: bool) -> R
         }
         if dst_p.starts_with("/dev/zvol/") {
             let ds = dst_p.trim_start_matches("/dev/zvol/");
-            let snap = format!("{ds}@ceromig");
+            let snap = format!("{ds}@thurmig");
             let snap_out = tokio::process::Command::new("zfs")
                 .args(["snapshot", &snap])
                 .output()
@@ -2171,7 +2171,7 @@ pub async fn migrate_vm_to_peer(vmid: u32, target_node: &str, online: bool) -> R
             }
             continue;
         }
-        let parent = Path::new(dst_p).parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "/var/lib/cero-ve/images".into());
+        let parent = Path::new(dst_p).parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| "/var/lib/thur-dev/images".into());
         let _ = tokio::process::Command::new("ssh")
             .args([
                 "-o", "BatchMode=yes",
@@ -2231,9 +2231,9 @@ pub async fn migrate_vm_to_peer(vmid: u32, target_node: &str, online: bool) -> R
 
 async fn cleanup_remote_vm_migration(host: &str, vmid: u32, remote_disks: &[String]) {
     let mut rm_parts = vec![
-        format!("'/var/lib/cero-ve/vms/{vmid}.json'"),
-        format!("'/var/lib/cero-ve/vms/vm-{vmid}-efivars.qcow2'"),
-        format!("'/var/lib/cero-ve/vms/{vmid}.snaps.json'"),
+        format!("'/var/lib/thur-dev/vms/{vmid}.json'"),
+        format!("'/var/lib/thur-dev/vms/vm-{vmid}-efivars.qcow2'"),
+        format!("'/var/lib/thur-dev/vms/{vmid}.snaps.json'"),
     ];
     for p in remote_disks {
         rm_parts.push(format!("'{}'", p.replace('\'', "'\\''")));
@@ -2245,7 +2245,7 @@ async fn cleanup_remote_vm_migration(host: &str, vmid: u32, remote_disks: &[Stri
             "-o", "StrictHostKeyChecking=accept-new",
             &format!("root@{host}"),
             &format!(
-                "cero vm stop {vmid} >/dev/null 2>&1 || true; rm -f {} && rm -rf '/var/lib/cero-ve/tpm/vm-{vmid}'",
+                "thur-dev vm stop {vmid} >/dev/null 2>&1 || true; rm -f {} && rm -rf '/var/lib/thur-dev/tpm/vm-{vmid}'",
                 rm_parts.join(" ")
             ),
         ])
@@ -2257,7 +2257,7 @@ pub async fn sync_cluster_configs() -> Result<usize, String> {
     let mut state = load_cluster().ok_or_else(|| "Cluster not configured".to_string())?;
     let local_host = fs::read_to_string("/etc/hostname")
         .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "cerove".into());
+        .unwrap_or_else(|_| "thur-dev".into());
     let is_primary = state
         .nodes
         .iter()
@@ -2330,45 +2330,45 @@ pub async fn sync_cluster_configs() -> Result<usize, String> {
     let mut guest_ids: Vec<u32> = by_node.values().flatten().copied().collect();
     guest_ids.sort_unstable();
     guest_ids.dedup();
-    let _ = fs::write("/var/lib/cero-ve/cluster-guests.json", serde_json::to_string(&guest_ids).unwrap_or_default());
+    let _ = fs::write("/var/lib/thur-dev/cluster-guests.json", serde_json::to_string(&guest_ids).unwrap_or_default());
 
-    let prev_ver: u64 = fs::read_to_string("/etc/cero-ve/cluster.version")
+    let prev_ver: u64 = fs::read_to_string("/etc/thur-dev/cluster.version")
         .ok()
         .and_then(|s| s.trim().parse().ok())
         .unwrap_or(0);
-    let _ = fs::create_dir_all("/etc/cero-ve");
-    let _ = fs::write("/etc/cero-ve/cluster.version", (prev_ver + 1).to_string());
+    let _ = fs::create_dir_all("/etc/thur-dev");
+    let _ = fs::write("/etc/thur-dev/cluster.version", (prev_ver + 1).to_string());
 
     let sync_files = [
-        ("/var/lib/cero-ve/cluster.json", "/var/lib/cero-ve/cluster.json"),
-        ("/var/lib/cero-ve/cluster-guests.json", "/var/lib/cero-ve/cluster-guests.json"),
-        ("/var/lib/cero-ve/cluster-guests-by-node.json", "/var/lib/cero-ve/cluster-guests-by-node.json"),
-        ("/var/lib/cero-ve/ha.json", "/var/lib/cero-ve/ha.json"),
-        ("/var/lib/cero-ve/ha-groups.json", "/var/lib/cero-ve/ha-groups.json"),
-        ("/var/lib/cero-ve/ha-affinity.json", "/var/lib/cero-ve/ha-affinity.json"),
-        ("/var/lib/cero-ve/firewall.json", "/var/lib/cero-ve/firewall.json"),
-        ("/var/lib/cero-ve/fw-aliases.json", "/var/lib/cero-ve/fw-aliases.json"),
-        ("/var/lib/cero-ve/fw-groups.json", "/var/lib/cero-ve/fw-groups.json"),
-        ("/var/lib/cero-ve/fw-ipsets.json", "/var/lib/cero-ve/fw-ipsets.json"),
-        ("/var/lib/cero-ve/fw-options.json", "/var/lib/cero-ve/fw-options.json"),
-        ("/var/lib/cero-ve/fw-guest-options.json", "/var/lib/cero-ve/fw-guest-options.json"),
-        ("/etc/cero-ve/acl.json", "/etc/cero-ve/acl.json"),
-        ("/etc/cero-ve/groups.json", "/etc/cero-ve/groups.json"),
-        ("/etc/cero-ve/users.json", "/etc/cero-ve/users.json"),
-        ("/etc/cero-ve/realms.json", "/etc/cero-ve/realms.json"),
-        ("/etc/cero-ve/sdn.json", "/etc/cero-ve/sdn.json"),
-        ("/etc/cero-ve/backup-schedules.json", "/etc/cero-ve/backup-schedules.json"),
-        ("/etc/cero-ve/mappings.json", "/etc/cero-ve/mappings.json"),
-        ("/etc/cero-ve/resource-pools.json", "/etc/cero-ve/resource-pools.json"),
-        ("/etc/cero-ve/ha-watchdog.json", "/etc/cero-ve/ha-watchdog.json"),
-        ("/etc/cero-ve/ha-maintenance.json", "/etc/cero-ve/ha-maintenance.json"),
-        ("/etc/cero-ve/security.json", "/etc/cero-ve/security.json"),
-        ("/etc/cero-ve/tokens.json", "/etc/cero-ve/tokens.json"),
-        ("/etc/cero-ve/notifications.json", "/etc/cero-ve/notifications.json"),
-        ("/etc/cero-ve/metric-server.json", "/etc/cero-ve/metric-server.json"),
-        ("/etc/cero-ve/replication.json", "/etc/cero-ve/replication.json"),
-        ("/var/lib/cero-ve/datacenter.json", "/var/lib/cero-ve/datacenter.json"),
-        ("/etc/cero-ve/cluster.version", "/etc/cero-ve/cluster.version"),
+        ("/var/lib/thur-dev/cluster.json", "/var/lib/thur-dev/cluster.json"),
+        ("/var/lib/thur-dev/cluster-guests.json", "/var/lib/thur-dev/cluster-guests.json"),
+        ("/var/lib/thur-dev/cluster-guests-by-node.json", "/var/lib/thur-dev/cluster-guests-by-node.json"),
+        ("/var/lib/thur-dev/ha.json", "/var/lib/thur-dev/ha.json"),
+        ("/var/lib/thur-dev/ha-groups.json", "/var/lib/thur-dev/ha-groups.json"),
+        ("/var/lib/thur-dev/ha-affinity.json", "/var/lib/thur-dev/ha-affinity.json"),
+        ("/var/lib/thur-dev/firewall.json", "/var/lib/thur-dev/firewall.json"),
+        ("/var/lib/thur-dev/fw-aliases.json", "/var/lib/thur-dev/fw-aliases.json"),
+        ("/var/lib/thur-dev/fw-groups.json", "/var/lib/thur-dev/fw-groups.json"),
+        ("/var/lib/thur-dev/fw-ipsets.json", "/var/lib/thur-dev/fw-ipsets.json"),
+        ("/var/lib/thur-dev/fw-options.json", "/var/lib/thur-dev/fw-options.json"),
+        ("/var/lib/thur-dev/fw-guest-options.json", "/var/lib/thur-dev/fw-guest-options.json"),
+        ("/etc/thur-dev/acl.json", "/etc/thur-dev/acl.json"),
+        ("/etc/thur-dev/groups.json", "/etc/thur-dev/groups.json"),
+        ("/etc/thur-dev/users.json", "/etc/thur-dev/users.json"),
+        ("/etc/thur-dev/realms.json", "/etc/thur-dev/realms.json"),
+        ("/etc/thur-dev/sdn.json", "/etc/thur-dev/sdn.json"),
+        ("/etc/thur-dev/backup-schedules.json", "/etc/thur-dev/backup-schedules.json"),
+        ("/etc/thur-dev/mappings.json", "/etc/thur-dev/mappings.json"),
+        ("/etc/thur-dev/resource-pools.json", "/etc/thur-dev/resource-pools.json"),
+        ("/etc/thur-dev/ha-watchdog.json", "/etc/thur-dev/ha-watchdog.json"),
+        ("/etc/thur-dev/ha-maintenance.json", "/etc/thur-dev/ha-maintenance.json"),
+        ("/etc/thur-dev/security.json", "/etc/thur-dev/security.json"),
+        ("/etc/thur-dev/tokens.json", "/etc/thur-dev/tokens.json"),
+        ("/etc/thur-dev/notifications.json", "/etc/thur-dev/notifications.json"),
+        ("/etc/thur-dev/metric-server.json", "/etc/thur-dev/metric-server.json"),
+        ("/etc/thur-dev/replication.json", "/etc/thur-dev/replication.json"),
+        ("/var/lib/thur-dev/datacenter.json", "/var/lib/thur-dev/datacenter.json"),
+        ("/etc/thur-dev/cluster.version", "/etc/thur-dev/cluster.version"),
         ("/etc/corosync/corosync.conf", "/etc/corosync/corosync.conf"),
         ("/etc/corosync/authkey", "/etc/corosync/authkey"),
     ];
@@ -2417,7 +2417,7 @@ pub async fn sync_cluster_configs() -> Result<usize, String> {
                         "-o", "BatchMode=yes",
                         "-o", "ConnectTimeout=5",
                         "-o", "StrictHostKeyChecking=accept-new",
-                        &format!("root@{ohost}:/var/lib/cero-ve/vms/{}.json", ha.vmid),
+                        &format!("root@{ohost}:/var/lib/thur-dev/vms/{}.json", ha.vmid),
                         &dst_cfg.to_string_lossy(),
                     ])
                     .status()
@@ -2427,7 +2427,7 @@ pub async fn sync_cluster_configs() -> Result<usize, String> {
                         "-o", "BatchMode=yes",
                         "-o", "ConnectTimeout=5",
                         "-o", "StrictHostKeyChecking=accept-new",
-                        &format!("root@{ohost}:/var/lib/cero-ve/vms/vm-{}-efivars.qcow2", ha.vmid),
+                        &format!("root@{ohost}:/var/lib/thur-dev/vms/vm-{}-efivars.qcow2", ha.vmid),
                         &dst_efi.to_string_lossy(),
                     ])
                     .status()
@@ -2436,7 +2436,7 @@ pub async fn sync_cluster_configs() -> Result<usize, String> {
         }
     }
     let mut dynamic_sync: Vec<(String, String)> = Vec::new();
-    if let Ok(entries) = fs::read_dir("/etc/cero-ve") {
+    if let Ok(entries) = fs::read_dir("/etc/thur-dev") {
         for entry in entries.flatten() {
             let name = entry.file_name().to_string_lossy().to_string();
             if name.starts_with("cifs-") && name.ends_with(".cred") && entry.path().is_file() {
@@ -2450,7 +2450,7 @@ pub async fn sync_cluster_configs() -> Result<usize, String> {
             if entry.path().is_file() {
                 let name = entry.file_name().to_string_lossy().to_string();
                 let src = entry.path().to_string_lossy().to_string();
-                dynamic_sync.push((src, format!("/var/lib/cero-ve/ha-configs/{name}")));
+                dynamic_sync.push((src, format!("/var/lib/thur-dev/ha-configs/{name}")));
             }
         }
     }
@@ -2467,7 +2467,7 @@ pub async fn sync_cluster_configs() -> Result<usize, String> {
                 "-o", "ConnectTimeout=5",
                 "-o", "StrictHostKeyChecking=accept-new",
                 &format!("root@{host}"),
-                "mkdir -p /etc/corosync /etc/cero-ve /var/lib/cero-ve/ha-configs",
+                "mkdir -p /etc/corosync /etc/thur-dev /var/lib/thur-dev/ha-configs",
             ])
             .status()
             .await;
@@ -2505,7 +2505,7 @@ pub async fn sync_cluster_configs() -> Result<usize, String> {
                     "-o", "ConnectTimeout=5",
                     "-o", "StrictHostKeyChecking=accept-new",
                     &format!("root@{host}"),
-                    &format!("chmod 600 /etc/cero-ve/*.json /etc/cero-ve/admin.conf /etc/cero-ve/cifs-*.cred /etc/corosync/authkey 2>/dev/null || true; {reload_coro} cero cluster apply-synced >/dev/null 2>&1 || cero storage sync-mounts >/dev/null 2>&1 || true"),
+                    &format!("chmod 600 /etc/thur-dev/*.json /etc/thur-dev/admin.conf /etc/thur-dev/cifs-*.cred /etc/corosync/authkey 2>/dev/null || true; {reload_coro} thur-dev cluster apply-synced >/dev/null 2>&1 || thur-dev storage sync-mounts >/dev/null 2>&1 || true"),
                 ])
                 .status()
                 .await;
@@ -2527,8 +2527,8 @@ mod tests {
         );
         assert_eq!(curl_cfg_header("Cookie", "bad\nurl = http://evil"), None);
         assert!(validate_peer_proxy_path("/api/v1/vms/101/start").is_ok());
-        assert!(validate_peer_proxy_path("/api/v1/tasks/cero2%3A101%3Abackup").is_ok());
-        assert!(validate_peer_proxy_path("/api/v1/node/services/systemd-journald@cero1/restart").is_ok());
+        assert!(validate_peer_proxy_path("/api/v1/tasks/thur2%3A101%3Abackup").is_ok());
+        assert!(validate_peer_proxy_path("/api/v1/node/services/systemd-journald@thur1/restart").is_ok());
         assert!(validate_peer_proxy_path("/api/v1/vms/101/%2e%2e/%2e%2e/users").is_err());
         assert!(validate_peer_proxy_path("/api/v1/vms/101/%2fetc%2fpasswd").is_err());
         assert!(validate_peer_proxy_path("/api/v1/vms/101/%00bad").is_err());
@@ -2577,7 +2577,7 @@ mod tests {
     fn seeds_cluster_peers_skipping_local_and_loopback() {
         let nodes = vec![
             ClusterNode {
-                name: "cero1".into(),
+                name: "thur1".into(),
                 endpoint: "https://192.168.56.11:8006".into(),
                 role: "primary".into(),
                 status: "online".into(),
@@ -2591,24 +2591,24 @@ mod tests {
                 added_at: 2,
             },
             ClusterNode {
-                name: "cero2".into(),
+                name: "thur2".into(),
                 endpoint: "https://192.168.56.12:8006".into(),
                 role: "node".into(),
                 status: "online".into(),
                 added_at: 3,
             },
             ClusterNode {
-                name: "cero3".into(),
+                name: "thur3".into(),
                 endpoint: "https://192.168.56.13:8006".into(),
                 role: "node".into(),
                 status: "online".into(),
                 added_at: 4,
             },
         ];
-        let seeded = seed_peers_from_nodes(&nodes, "cero1");
+        let seeded = seed_peers_from_nodes(&nodes, "thur1");
         assert_eq!(seeded.len(), 2);
-        assert_eq!(seeded[0].name, "cero2");
-        assert_eq!(seeded[1].name, "cero3");
+        assert_eq!(seeded[0].name, "thur2");
+        assert_eq!(seeded[1].name, "thur3");
         assert!(!seeded[0].online);
         assert!(seeded[0].vms.is_empty());
     }

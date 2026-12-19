@@ -1,22 +1,20 @@
-# fathur-dev
+# Thur-dev
 
 Dashboard dan control plane server berbasis Rust untuk Debian 13 (Trixie) `amd64` yang mengelola mesin virtual KVM/QEMU, kontainer LXC, storage pool, software RAID, dan layanan NAS Samba melalui antarmuka web Modern Cloud Console (Dark-Only).
-
-Proyek ini dikembangkan di atas fondasi multi-daemon Rust (`cero-ve` v1.0.1) dan dikustomisasi ulang untuk penggunaan homelab dan infrastruktur internal.
 
 ---
 
 ## Arsitektur Komponen
 
-Berdasarkan `Cargo.toml`, sistem terdiri dari library inti `cero_core` dan 7 binary:
+Berdasarkan `Cargo.toml`, sistem terdiri dari library inti `thur_dev_core` dan 7 binary:
 
-- `cero-proxy` (`src/bin/cero_proxy.rs`): Gateway web di port `8006` dengan deteksi otomatis HTTPS/TLS dan HTTP, menyajikan aset Web UI yang tertanam di binary, serta meneruskan permintaan API dan WebSocket ke `cero-daemon`.
-- `cero-daemon` (`src/bin/cero_daemon.rs`): API control plane internal di `127.0.0.1:85` berbasis Axum dan Tokio untuk endpoint `/api/v1/...`, `/metrics` (Prometheus), terminal WebSocket (`/api/v1/shell/ws`), dan proxy VNC (`/api/v1/vms/{id}/vnc`).
-- `cero-statd` (`src/bin/cero_statd.rs`): Pengumpul telemetri `/proc` setiap 2 detik dengan penyimpanan riwayat persisten ke disk.
-- `cero-ha` (`src/bin/cero_ha.rs`): Daemon High-Availability watchdog (15 detik) serta penjadwal backup, replikasi, dan sinkronisasi cluster setiap 60 detik.
-- `cero-guests` (`src/bin/cero_guests.rs`): Layanan boot/shutdown host untuk mounting remote storage, pengaturan spindown dan KSM, restorasi SDN dan firewall `nftables`, serta menyalakan atau mematikan VM/CT sesuai `startup_order`.
-- `cero` (`src/bin/cero.rs`): Utilitas CLI untuk manajemen node, VM, CT, storage, backup, cluster, HA, dan audit log.
-- `cero-installer` (`src/bin/cero_installer.rs`): Installer offline berbasis SquashFS (mode TUI dan grafis).
+- `thur-dev-proxy` (`src/bin/thur_dev_proxy.rs`): Gateway web di port `8006` dengan deteksi otomatis HTTPS/TLS dan HTTP, menyajikan aset Web UI yang tertanam di binary, serta meneruskan permintaan API dan WebSocket ke `thur-dev-daemon`.
+- `thur-dev-daemon` (`src/bin/thur_dev_daemon.rs`): API control plane internal di `127.0.0.1:85` berbasis Axum dan Tokio untuk endpoint `/api/v1/...`, `/metrics` (Prometheus), terminal WebSocket (`/api/v1/shell/ws`), dan proxy VNC (`/api/v1/vms/{id}/vnc`).
+- `thur-dev-statd` (`src/bin/thur_dev_statd.rs`): Pengumpul telemetri `/proc` setiap 2 detik dengan penyimpanan riwayat persisten ke disk.
+- `thur-dev-ha` (`src/bin/thur_dev_ha.rs`): Daemon High-Availability watchdog (15 detik) serta penjadwal backup, replikasi, dan sinkronisasi cluster setiap 60 detik.
+- `thur-dev-guests` (`src/bin/thur_dev_guests.rs`): Layanan boot/shutdown host untuk mounting remote storage, pengaturan spindown dan KSM, restorasi SDN dan firewall `nftables`, serta menyalakan atau mematikan VM/CT sesuai `startup_order`.
+- `thur-dev` (`src/bin/thur_dev.rs`): Utilitas CLI untuk manajemen node, VM, CT, storage, backup, cluster, HA, dan audit log.
+- `thur-dev-installer` (`src/bin/thur_dev_installer.rs`): Installer offline berbasis SquashFS (mode TUI dan grafis).
 
 ---
 
@@ -37,7 +35,7 @@ Berdasarkan `Cargo.toml`, sistem terdiri dari library inti `cero_core` dan 7 bin
   - **NAS Samba (`src/smb.rs`):** Pengaturan SMB share dan user Samba langsung dari dashboard.
 - **Jaringan, Keamanan & Cluster:**
   - **Networking & Firewall (`src/network.rs`, `src/firewall.rs`, `src/sdn.rs`):** Bridge, bond, VLAN, aturan `nftables` (IPSet, Alias, Security Group), dan SDN.
-  - **Autentikasi & RBAC (`src/auth.rs`):** Password hashing Argon2id, 2FA TOTP, multi-user RBAC, `CeroAPIToken`, dan audit log.
+  - **Autentikasi & RBAC (`src/auth.rs`):** Password hashing Argon2id, 2FA TOTP, multi-user RBAC, `ThurAPIToken`, dan audit log.
   - **Cluster & Backup (`src/cluster.rs`, `src/backup.rs`, `src/enterprise.rs`):** Cluster mesh, HA failover, backup terjadwal, Corosync, ACME TLS, Ceph, dan export metrik Prometheus (`/metrics`).
 
 ---
@@ -68,43 +66,35 @@ cargo build --release
 ### 3. Kemas & Install Paket `.deb`
 
 ```bash
-mkdir -p build packaging/cero-ve-native/usr/bin
-for bin in cero cero-proxy cero-daemon cero-statd cero-ha cero-guests; do
-  cp "target/release/${bin}" "packaging/cero-ve-native/usr/bin/${bin}"
-  chmod 0755 "packaging/cero-ve-native/usr/bin/${bin}"
+mkdir -p build packaging/thur-dev-native/usr/bin
+for bin in thur-dev thur-dev-proxy thur-dev-daemon thur-dev-statd thur-dev-ha thur-dev-guests; do
+  cp "target/release/${bin}" "packaging/thur-dev-native/usr/bin/${bin}"
+  chmod 0755 "packaging/thur-dev-native/usr/bin/${bin}"
 done
 
-chmod 0755 packaging/cero-ve-native/DEBIAN/postinst \
-           packaging/cero-ve-native/usr/sbin/cero-banner \
-           packaging/cero-ve-native/etc/network/if-up.d/cero-banner
+chmod 0755 packaging/thur-dev-native/DEBIAN/postinst \
+           packaging/thur-dev-native/usr/sbin/thur-dev-banner \
+           packaging/thur-dev-native/etc/network/if-up.d/thur-dev-banner
 
-sed -i 's/\r$//' packaging/cero-ve-native/DEBIAN/postinst \
-                packaging/cero-ve-native/usr/sbin/cero-banner \
-                packaging/cero-ve-native/etc/network/if-up.d/cero-banner \
-                packaging/cero-ve-native/etc/sysctl.d/99-cero-console.conf \
-                packaging/cero-ve-native/etc/systemd/system/getty@tty1.service.d/override.conf \
-                packaging/cero-ve-native/lib/systemd/system/cero-banner.service
+sed -i 's/\r$//' packaging/thur-dev-native/DEBIAN/postinst \
+                packaging/thur-dev-native/usr/sbin/thur-dev-banner \
+                packaging/thur-dev-native/etc/network/if-up.d/thur-dev-banner \
+                packaging/thur-dev-native/etc/sysctl.d/99-thur-dev-console.conf \
+                packaging/thur-dev-native/etc/systemd/system/getty@tty1.service.d/override.conf \
+                packaging/thur-dev-native/lib/systemd/system/thur-dev-banner.service
 
-dpkg-deb --build --root-owner-group packaging/cero-ve-native build/cero-ve-native_1.0.1_amd64.deb
+dpkg-deb --build --root-owner-group packaging/thur-dev-native build/thur-dev-native_1.0.1_amd64.deb
 
 sudo apt-get update
-sudo apt-get install -y ./build/cero-ve-native_1.0.1_amd64.deb
+sudo apt-get install -y ./build/thur-dev-native_1.0.1_amd64.deb
 ```
 
-### 4. Hapus Repo Upstream (Agar Paket Custom Tidak Tertimpa)
-
-Skrip `postinst` bawaan masih menulis konfigurasi repo upstream ke `/etc/apt/sources.list.d/cero-ve.list`. Hapus file tersebut agar `apt upgrade` tidak menimpa build lokal Anda:
-
-```bash
-sudo rm -f /etc/apt/sources.list.d/cero-ve.list
-```
-
-### 5. Akses Dashboard
+### 4. Akses Dashboard
 
 Cek status service lalu buka dari browser:
 
 ```bash
-systemctl status cero-proxy cero-daemon cero-statd
+systemctl status thur-dev-proxy thur-dev-daemon thur-dev-statd
 ```
 
 ```text

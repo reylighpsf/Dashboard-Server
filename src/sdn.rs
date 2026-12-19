@@ -5,8 +5,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::kvm::sanitize_tag;
 
-const SDN_FILE: &str = "/etc/cero-ve/sdn.json";
-const REPLICATION_FILE: &str = "/etc/cero-ve/replication.json";
+const SDN_FILE: &str = "/etc/thur-dev/sdn.json";
+const REPLICATION_FILE: &str = "/etc/thur-dev/replication.json";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SdnVnet {
@@ -81,7 +81,7 @@ pub fn list_vnets() -> Vec<SdnVnet> {
 }
 
 fn save_vnets(list: &[SdnVnet]) -> Result<(), String> {
-    let _ = fs::create_dir_all("/etc/cero-ve");
+    let _ = fs::create_dir_all("/etc/thur-dev");
     let json = serde_json::to_string_pretty(list).map_err(|e| e.to_string())?;
     fs::write(SDN_FILE, json).map_err(|e| e.to_string())
 }
@@ -225,7 +225,7 @@ pub fn delete_vnet(name: &str) -> Result<(), String> {
             let _ = Command::new("ip").args(["link", "del", &format!("{raw}.s{}.{}", v.s_vlan, v.vni)]).status();
             let _ = Command::new("ip").args(["link", "del", &format!("{raw}.s{}", v.s_vlan)]).status();
         }
-        let pidf = format!("/run/cero-dnsmasq-{}.pid", v.name);
+        let pidf = format!("/run/thur-dev-dnsmasq-{}.pid", v.name);
         if let Ok(old_pid) = fs::read_to_string(&pidf) {
             let _ = Command::new("kill").arg(old_pid.trim()).status();
             let _ = fs::remove_file(&pidf);
@@ -273,12 +273,12 @@ pub fn apply_sdn() -> Result<(), String> {
                 }
                 if !v.dhcp_range.is_empty() {
                     let valid_range = validate_dhcp_range(&v.dhcp_range)?;
-                    let pidf = format!("/run/cero-dnsmasq-{}.pid", v.name);
+                    let pidf = format!("/run/thur-dev-dnsmasq-{}.pid", v.name);
                     if let Ok(old_pid) = fs::read_to_string(&pidf) {
                         let _ = Command::new("kill").arg(old_pid.trim()).status();
                     }
-                    let leasef = format!("/run/cero-ve/dnsmasq-{}.leases", v.name);
-                    let _ = fs::create_dir_all("/run/cero-ve");
+                    let leasef = format!("/run/thur-dev/dnsmasq-{}.leases", v.name);
+                    let _ = fs::create_dir_all("/run/thur-dev");
                     run_sdn_cmd(
                         "dnsmasq",
                         &[
@@ -352,14 +352,14 @@ pub fn apply_sdn() -> Result<(), String> {
     }
     if !nat_rules.is_empty() {
         let nft = format!(
-            "table ip cero_sdn_nat\ndelete table ip cero_sdn_nat\ntable ip cero_sdn_nat {{\n  chain postrouting {{\n    type nat hook postrouting priority 100;\n{}  }}\n}}\n",
+            "table ip thur_dev_sdn_nat\ndelete table ip thur_dev_sdn_nat\ntable ip thur_dev_sdn_nat {{\n  chain postrouting {{\n    type nat hook postrouting priority 100;\n{}  }}\n}}\n",
             nat_rules.join("")
         );
-        let _ = fs::write("/etc/cero-ve/sdn-nat.nft", nft);
-        run_sdn_cmd("nft", &["-f", "/etc/cero-ve/sdn-nat.nft"], &mut errs, false);
+        let _ = fs::write("/etc/thur-dev/sdn-nat.nft", nft);
+        run_sdn_cmd("nft", &["-f", "/etc/thur-dev/sdn-nat.nft"], &mut errs, false);
     } else {
-        let _ = fs::write("/etc/cero-ve/sdn-nat.nft", "table ip cero_sdn_nat\ndelete table ip cero_sdn_nat\n");
-        let _ = Command::new("nft").args(["-f", "/etc/cero-ve/sdn-nat.nft"]).status();
+        let _ = fs::write("/etc/thur-dev/sdn-nat.nft", "table ip thur_dev_sdn_nat\ndelete table ip thur_dev_sdn_nat\n");
+        let _ = Command::new("nft").args(["-f", "/etc/thur-dev/sdn-nat.nft"]).status();
     }
     if !errs.is_empty() {
         return Err(errs.join("; "));
@@ -381,7 +381,7 @@ pub fn list_sdn_ipam() -> Vec<SdnIpamEntry> {
         std::path::PathBuf::from("/var/lib/misc/dnsmasq.leases"),
         std::path::PathBuf::from("/var/lib/dnsmasq/dnsmasq.leases"),
     ];
-    if let Ok(entries) = fs::read_dir("/run/cero-ve") {
+    if let Ok(entries) = fs::read_dir("/run/thur-dev") {
         for ent in entries.flatten() {
             let p = ent.path();
             if p.file_name()
@@ -467,7 +467,7 @@ pub fn list_replication_jobs() -> Vec<ReplicationJob> {
 }
 
 fn save_replication_jobs(list: &[ReplicationJob]) -> Result<(), String> {
-    let _ = fs::create_dir_all("/etc/cero-ve");
+    let _ = fs::create_dir_all("/etc/thur-dev");
     let json = serde_json::to_string_pretty(list).map_err(|e| e.to_string())?;
     fs::write(REPLICATION_FILE, json).map_err(|e| e.to_string())
 }
@@ -520,7 +520,7 @@ pub async fn run_due_replications() {
         if !job.enabled || now.saturating_sub(job.last_run) < job.interval_mins.saturating_mul(60) {
             continue;
         }
-        let snap = format!("{}@cero-rep-{now}", job.dataset);
+        let snap = format!("{}@thur-dev-rep-{now}", job.dataset);
         let prev_snaps: Vec<String> = Command::new("zfs")
             .args(["list", "-H", "-t", "snapshot", "-o", "name", "-s", "creation", &job.dataset])
             .output()
@@ -530,7 +530,7 @@ pub async fn run_due_replications() {
                 String::from_utf8_lossy(&o.stdout)
                     .lines()
                     .map(|l| l.trim().to_string())
-                    .filter(|n| n.contains("@cero-rep-"))
+                    .filter(|n| n.contains("@thur-dev-rep-"))
                     .collect()
             })
             .unwrap_or_default();
@@ -588,7 +588,7 @@ mod tests {
                 "--bind-interfaces".into(),
                 "--except-interface=lo".into(),
                 "--port=0".into(),
-                format!("--dhcp-leasefile=/run/cero-ve/dnsmasq-{name}.leases"),
+                format!("--dhcp-leasefile=/run/thur-dev/dnsmasq-{name}.leases"),
                 format!("--dhcp-range={range},12h"),
             ]
         };

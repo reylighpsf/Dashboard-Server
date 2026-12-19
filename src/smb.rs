@@ -6,8 +6,8 @@ use std::process::{Command, Stdio};
 
 use crate::kvm::sanitize_tag;
 
-const SHARES_FILE: &str = "/etc/cero-ve/smb-shares.json";
-const SMB_USERS_FILE: &str = "/etc/cero-ve/smb-users.json";
+const SHARES_FILE: &str = "/etc/thur-dev/smb-shares.json";
+const SMB_USERS_FILE: &str = "/etc/thur-dev/smb-users.json";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SmbShare {
@@ -58,7 +58,7 @@ pub fn list_shares() -> Vec<SmbShare> {
 }
 
 fn save_shares(list: &[SmbShare]) -> Result<(), String> {
-    let _ = fs::create_dir_all("/etc/cero-ve");
+    let _ = fs::create_dir_all("/etc/thur-dev");
     let json = serde_json::to_string_pretty(list).map_err(|e| e.to_string())?;
     fs::write(SHARES_FILE, json).map_err(|e| e.to_string())
 }
@@ -71,7 +71,7 @@ pub fn list_smb_users() -> Vec<String> {
 }
 
 fn save_smb_users(list: &[String]) -> Result<(), String> {
-    let _ = fs::create_dir_all("/etc/cero-ve");
+    let _ = fs::create_dir_all("/etc/thur-dev");
     let json = serde_json::to_string_pretty(list).map_err(|e| e.to_string())?;
     fs::write(SMB_USERS_FILE, json).map_err(|e| e.to_string())
 }
@@ -121,7 +121,7 @@ pub async fn install_samba() -> Result<(), String> {
 
 pub fn render_smb_conf(shares: &[SmbShare]) -> String {
     let mut conf = String::from(
-        "[global]\n   workgroup = WORKGROUP\n   server string = Cero VE NAS\n   security = user\n   map to guest = Bad User\n   dns proxy = no\n",
+        "[global]\n   workgroup = WORKGROUP\n   server string = Thur-dev NAS\n   security = user\n   map to guest = Bad User\n   dns proxy = no\n",
     );
     for s in shares {
         conf.push_str(&format!(
@@ -157,7 +157,7 @@ pub fn apply_smb_config() -> Result<(), String> {
 fn is_forbidden_smb_path(raw: &str) -> bool {
     let norm = raw.trim().trim_end_matches('/');
     let forbidden = [
-        "", "/etc", "/var/lib/cero-ve", "/var", "/usr", "/bin", "/sbin",
+        "", "/etc", "/var/lib/thur-dev", "/var", "/usr", "/bin", "/sbin",
         "/boot", "/root", "/proc", "/sys", "/dev", "/lib", "/lib64",
     ];
     let check = |p: &str| {
@@ -165,8 +165,8 @@ fn is_forbidden_smb_path(raw: &str) -> bool {
         forbidden.contains(&t)
             || t == "/etc"
             || t.starts_with("/etc/")
-            || t == "/var/lib/cero-ve"
-            || t.starts_with("/var/lib/cero-ve/")
+            || t == "/var/lib/thur-dev"
+            || t.starts_with("/var/lib/thur-dev/")
             || t == "/root"
             || t.starts_with("/root/")
             || t == "/boot"
@@ -278,14 +278,14 @@ mod tests {
     fn renders_valid_smb_conf() {
         let conf = render_smb_conf(&[SmbShare {
             name: "media".into(),
-            path: "/mnt/cero-disks/media".into(),
+            path: "/mnt/thur-dev-disks/media".into(),
             browseable: true,
             read_only: false,
             guest_ok: true,
             valid_users: String::new(),
         }]);
         assert!(conf.contains("[media]"));
-        assert!(conf.contains("path = /mnt/cero-disks/media"));
+        assert!(conf.contains("path = /mnt/thur-dev-disks/media"));
         assert!(conf.contains("guest ok = yes"));
     }
 }

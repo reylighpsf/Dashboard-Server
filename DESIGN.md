@@ -1,13 +1,13 @@
-# fathur-dev Design System
+# Thur-dev Design System
 
 Dial: ENERGY 2 / RHYTHM 2 / MOTION 1
 
 ## Design Read
-Reading this as: Infrastructure & Homelab Server Console (`fathur-dev`) for self-hosters and internal ops teams, in a Modern Cloud Console style with a Graphite/Charcoal surface system and Emerald Green accent, dial ENERGY 2 / RHYTHM 2 / MOTION 1.
+Reading this as: Infrastructure & Homelab Server Console (`Thur-dev`) for self-hosters and internal ops teams, in a Modern Cloud Console style with a Graphite/Charcoal surface system and Emerald Green accent, dial ENERGY 2 / RHYTHM 2 / MOTION 1.
 
 ## Brand Mark & Wordmark
 - **Mark**: Minimalist geometric dual-node rack emblem (`24x24` inline SVG) pairing a crisp Charcoal frame with an Emerald active core.
-- **Wordmark**: `fathur` (weight 700) + `-dev` (weight 500, emerald accent) in **Open Sans**.
+- **Wordmark**: `Thur` (weight 700) + `-dev` (weight 500, emerald accent) in **Open Sans**.
 
 ## Color Palette (Dark-Only: 2 Core Neutrals + 1 Accent)
 - **Canvas (`--bg`)**: `#111417` - Primary workspace background.

@@ -6,7 +6,7 @@ use std::process::{Command, Stdio};
 
 use crate::kvm::sanitize_tag;
 
-pub const NAT_BRIDGE: &str = "ceronat0";
+pub const NAT_BRIDGE: &str = "thurnat0";
 
 pub fn normalize_net_mode(mode: Option<&str>) -> Result<String, String> {
     match mode.map(|s| s.trim().to_ascii_lowercase()).as_deref() {
@@ -31,7 +31,7 @@ fn host_dns_servers_csv() -> String {
     if ips.is_empty() { "1.1.1.1,8.8.8.8".into() } else { ips.join(",") }
 }
 
-/// Ensure host NAT bridge `ceronat0` (10.10.200.1/24), MASQUERADE nftables rule,
+/// Ensure host NAT bridge `thurnat0` (10.10.200.1/24), MASQUERADE nftables rule,
 /// and DHCP-only dnsmasq (`--port=0`) are active for NAT containers.
 pub fn ensure_nat_bridge() -> Result<(), String> {
     if !Path::new(&format!("/sys/class/net/{NAT_BRIDGE}")).exists() {
@@ -76,7 +76,7 @@ pub fn ensure_nat_bridge() -> Result<(), String> {
     let _ = fs::write("/proc/sys/net/ipv4/ip_forward", "1");
 
     let nft_rules = format!(
-        "table ip cero_nat\ndelete table ip cero_nat\ntable ip cero_nat {{\n  chain forward {{\n    type filter hook forward priority filter - 5; policy accept;\n    iifname \"{NAT_BRIDGE}\" accept\n    oifname \"{NAT_BRIDGE}\" ct state related,established accept\n  }}\n  chain postrouting {{\n    type nat hook postrouting priority srcnat; policy accept;\n    ip saddr 10.10.200.0/24 oifname != \"{NAT_BRIDGE}\" masquerade\n  }}\n}}\n"
+        "table ip thur_dev_nat\ndelete table ip thur_dev_nat\ntable ip thur_dev_nat {{\n  chain forward {{\n    type filter hook forward priority filter - 5; policy accept;\n    iifname \"{NAT_BRIDGE}\" accept\n    oifname \"{NAT_BRIDGE}\" ct state related,established accept\n  }}\n  chain postrouting {{\n    type nat hook postrouting priority srcnat; policy accept;\n    ip saddr 10.10.200.0/24 oifname != \"{NAT_BRIDGE}\" masquerade\n  }}\n}}\n"
     );
     let mut child = Command::new("nft")
         .arg("-f")
@@ -96,14 +96,14 @@ pub fn ensure_nat_bridge() -> Result<(), String> {
         ));
     }
 
-    let pid_file = "/run/cero-nat-dnsmasq.pid";
+    let pid_file = "/run/thur-dev-nat-dnsmasq.pid";
     let alive = fs::read_to_string(pid_file)
         .ok()
         .and_then(|s| s.trim().parse::<u32>().ok())
         .is_some_and(|pid| {
             fs::read(format!("/proc/{pid}/cmdline"))
                 .ok()
-                .is_some_and(|b| String::from_utf8_lossy(&b).contains("cero-nat-dnsmasq"))
+                .is_some_and(|b| String::from_utf8_lossy(&b).contains("thur-dev-nat-dnsmasq"))
         });
     if !alive {
         let dns_opt = format!("--dhcp-option=option:dns-server,{}", host_dns_servers_csv());
@@ -117,7 +117,7 @@ pub fn ensure_nat_bridge() -> Result<(), String> {
                 "--dhcp-range=10.10.200.50,10.10.200.250,255.255.255.0,12h",
                 "--dhcp-option=option:router,10.10.200.1",
                 &dns_opt,
-                "--dhcp-leasefile=/run/cero-nat-dnsmasq.leases",
+                "--dhcp-leasefile=/run/thur-dev-nat-dnsmasq.leases",
                 &format!("--pid-file={pid_file}"),
                 "--dhcp-authoritative",
             ])
@@ -703,7 +703,7 @@ pub fn delete_interface(name: &str) -> Result<(), String> {
 }
 
 pub fn apply_network() -> Result<(), String> {
-    let bak_path = "/etc/network/interfaces.cero.bak";
+    let bak_path = "/etc/network/interfaces.thur-dev.bak";
     let had_bak = if std::path::Path::new(NET_STAGED).exists() {
         let backed = std::path::Path::new(NET_ACTIVE).exists() && fs::copy(NET_ACTIVE, bak_path).is_ok();
         fs::copy(NET_STAGED, NET_ACTIVE).map_err(|e| format!("Failed promoting {NET_STAGED}: {e}"))?;
@@ -725,7 +725,7 @@ pub fn apply_network() -> Result<(), String> {
         return Err(err);
     }
     let _ = fs::remove_file(bak_path);
-    let _ = Command::new("/usr/sbin/cero-banner").status();
+    let _ = Command::new("/usr/sbin/thur-dev-banner").status();
     Ok(())
 }
 

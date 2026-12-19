@@ -280,7 +280,7 @@ fn read_ct_view_extras(name: &str) -> (String, u64, String, String, String) {
     if let Ok(cfg) = fs::read_to_string(format!("/var/lib/lxc/{name}/config")) {
         for line in cfg.lines() {
             let trimmed = line.trim();
-            if let Some(hs) = trimmed.strip_prefix("# cero-hookscript:") {
+            if let Some(hs) = trimmed.strip_prefix("# thur-dev-hookscript:") {
                 hookscript = hs.trim().to_string();
                 continue;
             }
@@ -428,7 +428,7 @@ pub fn parse_ct_net_mode_from_str(cfg: &str) -> String {
     let mut link_val = String::new();
     for line in cfg.lines() {
         let t = line.trim();
-        if let Some(rest) = t.strip_prefix("# cero-net-mode:") {
+        if let Some(rest) = t.strip_prefix("# thur-dev-net-mode:") {
             if let Ok(m) = crate::network::normalize_net_mode(Some(rest)) {
                 explicit_comment = Some(m);
             }
@@ -562,13 +562,13 @@ fn read_ct_net_extras(name: &str) -> (Option<u16>, u32, String) {
     if let Ok(cfg) = fs::read_to_string(format!("/var/lib/lxc/{name}/config")) {
         for line in cfg.lines() {
             let t = line.trim();
-            if let Some(rest) = t.strip_prefix("# cero-vlan:") {
+            if let Some(rest) = t.strip_prefix("# thur-dev-vlan:") {
                 if let Ok(v) = rest.trim().parse::<u16>() {
                     if (1..=4094).contains(&v) {
                         vlan = Some(v);
                     }
                 }
-            } else if let Some(rest) = t.strip_prefix("# cero-rate:") {
+            } else if let Some(rest) = t.strip_prefix("# thur-dev-rate:") {
                 rate = rest.trim().parse::<u32>().unwrap_or(0);
             } else if let Some((k, v)) = t.split_once('=') {
                 if k.trim() == "lxc.net.0.hwaddr" {
@@ -589,11 +589,11 @@ pub fn parse_ct_extended_meta_from_str(cfg: &str) -> (bool, bool, bool, String, 
         std::collections::BTreeMap::new();
     for line in cfg.lines() {
         let t = line.trim();
-        if t == "# cero-protection: 1" {
+        if t == "# thur-dev-protection: 1" {
             protection = true;
             continue;
         }
-        if let Some(rest) = t.strip_prefix("# cero-console:") {
+        if let Some(rest) = t.strip_prefix("# thur-dev-console:") {
             let m = rest.trim();
             if matches!(m, "tty" | "shell") {
                 console_mode = m.to_string();
@@ -601,8 +601,8 @@ pub fn parse_ct_extended_meta_from_str(cfg: &str) -> (bool, bool, bool, String, 
             continue;
         }
         for idx in 1..=7usize {
-            let vpfx = format!("# cero-net{idx}-vlan:");
-            let rpfx = format!("# cero-net{idx}-rate:");
+            let vpfx = format!("# thur-dev-net{idx}-vlan:");
+            let rpfx = format!("# thur-dev-net{idx}-rate:");
             if let Some(rest) = t.strip_prefix(&vpfx) {
                 let ent = net_map.entry(idx).or_insert_with(|| {
                     (format!("eth{idx}"), "vmbr0".into(), String::new(), String::new(), String::new(), String::new(), String::new(), String::new(), String::new())
@@ -618,7 +618,7 @@ pub fn parse_ct_extended_meta_from_str(cfg: &str) -> (bool, bool, bool, String, 
         if let Some((k, v)) = t.split_once('=') {
             let k = k.trim();
             let v = v.trim();
-            if k == "lxc.seccomp.profile" && (v.is_empty() || v == "/etc/cero-ve/seccomp-keyctl.conf") {
+            if k == "lxc.seccomp.profile" && (v.is_empty() || v == "/etc/thur-dev/seccomp-keyctl.conf") {
                 keyctl = true;
             } else if k == "lxc.mount.entry" && v.starts_with("/dev/fuse") {
                 fuse = true;
@@ -686,9 +686,9 @@ pub fn read_ct_features_ext(name: &str) -> (bool, String) {
     if let Ok(cfg) = fs::read_to_string(format!("/var/lib/lxc/{name}/config")) {
         for line in cfg.lines() {
             let t = line.trim();
-            if t == "# cero-features-mknod: 1" {
+            if t == "# thur-dev-features-mknod: 1" {
                 mknod = true;
-            } else if let Some(rest) = t.strip_prefix("# cero-features-mount:") {
+            } else if let Some(rest) = t.strip_prefix("# thur-dev-features-mount:") {
                 mount_fstypes = rest.trim().to_string();
             }
         }
@@ -705,11 +705,11 @@ fn read_ct_pve_meta(name: &str, mounts: &[String]) -> (String, String, String, f
     if let Ok(cfg) = fs::read_to_string(format!("/var/lib/lxc/{name}/config")) {
         for line in cfg.lines() {
             let t = line.trim();
-            if let Some(rest) = t.strip_prefix("# cero-searchdomain:") {
+            if let Some(rest) = t.strip_prefix("# thur-dev-searchdomain:") {
                 searchdomain = rest.trim().to_string();
-            } else if let Some(rest) = t.strip_prefix("# cero-cpulimit:") {
+            } else if let Some(rest) = t.strip_prefix("# thur-dev-cpulimit:") {
                 cpu_limit = rest.trim().parse::<f64>().unwrap_or(0.0);
-            } else if let Some(rest) = t.strip_prefix("# cero-cpuunits:") {
+            } else if let Some(rest) = t.strip_prefix("# thur-dev-cpuunits:") {
                 cpu_units = rest.trim().parse::<u32>().unwrap_or(1024);
             } else if let Some((k, v)) = t.split_once('=') {
                 match k.trim() {
@@ -750,9 +750,9 @@ pub fn apply_ct_static_net_to_rootfs(
     let has_v4 = ip_cidr.map(|s| s.contains('/')).unwrap_or(false);
     let has_v6 = ip6_cidr.map(|s| s.contains('/')).unwrap_or(false);
     if !has_v4 && !has_v6 {
-        let sd_cero = rootfs_dir.join("etc/systemd/network/10-cero-eth0.network");
-        if sd_cero.exists() {
-            let _ = fs::write(&sd_cero, "[Match]\nName=eth0\n\n[Network]\nDHCP=yes\n");
+        let sd_thur = rootfs_dir.join("etc/systemd/network/10-thur-dev-eth0.network");
+        if sd_thur.exists() {
+            let _ = fs::write(&sd_thur, "[Match]\nName=eth0\n\n[Network]\nDHCP=yes\n");
         }
         let np_file = rootfs_dir.join("etc/netplan/10-lxc.yaml");
         if let Ok(raw) = fs::read_to_string(&np_file) {
@@ -798,7 +798,7 @@ pub fn apply_ct_static_net_to_rootfs(
             }
         }
         let _ = fs::remove_file(sd_dir.join("eth0.network"));
-        let _ = fs::write(sd_dir.join("10-cero-eth0.network"), net);
+        let _ = fs::write(sd_dir.join("10-thur-dev-eth0.network"), net);
     }
     // 2. ifupdown (/etc/network/interfaces on Debian/Alpine): prevent dhclient from clobbering static IP
     let ifaces_path = rootfs_dir.join("etc/network/interfaces");
@@ -878,21 +878,21 @@ fn read_ct_config_meta(name: &str) -> (Option<u32>, u32, u64, u64, String, Strin
     if let Ok(cfg) = fs::read_to_string(format!("/var/lib/lxc/{name}/config")) {
         for line in cfg.lines() {
             let line = line.trim();
-            if line == "# cero-template" {
+            if line == "# thur-dev-template" {
                 is_template = true;
                 continue;
             }
-            if let Some(rest) = line.strip_prefix("# cero-ctid:") {
+            if let Some(rest) = line.strip_prefix("# thur-dev-ctid:") {
                 if let Ok(id) = rest.trim().parse::<u32>() {
                     ctid = Some(id);
                 }
                 continue;
             }
-            if let Some(rest) = line.strip_prefix("# cero-tags:") {
+            if let Some(rest) = line.strip_prefix("# thur-dev-tags:") {
                 tags = rest.split(',').map(str::trim).filter(|s| !s.is_empty()).map(String::from).collect();
                 continue;
             }
-            if let Some(rest) = line.strip_prefix("# cero-order:") {
+            if let Some(rest) = line.strip_prefix("# thur-dev-order:") {
                 startup_order = rest.trim().parse::<u32>().unwrap_or(0);
                 continue;
             }
@@ -1187,7 +1187,7 @@ fn read_ct_dns(name: &str, rootfs_path: &str) -> String {
         .ok()
         .and_then(|c| {
             c.lines()
-                .find_map(|l| l.trim().strip_prefix("# cero-dns:").map(|v| v.trim().to_string()))
+                .find_map(|l| l.trim().strip_prefix("# thur-dev-dns:").map(|v| v.trim().to_string()))
         })
         .filter(|s| !s.is_empty())
     {
@@ -1314,7 +1314,7 @@ pub fn create_container(req: CreateContainerRequest) -> Result<(), String> {
     let _ = fs::create_dir_all(&images_dir);
     let raw_img = images_dir.join(format!("ct-{name}.raw"));
     let raw_str = raw_img.to_string_lossy().to_string();
-    let tmp_mnt = format!("/tmp/cero-ct-mnt-{name}");
+    let tmp_mnt = format!("/tmp/thur-dev-ct-mnt-{name}");
     let _ = fs::create_dir_all(&tmp_mnt);
 
     // Apply DNS, static network config (disabling template DHCP), & root password before packing into loop image
@@ -1498,15 +1498,15 @@ pub fn create_container(req: CreateContainerRequest) -> Result<(), String> {
             .and_then(|b| sanitize_tag(b).ok())
             .unwrap_or_else(|| "vmbr0".into());
         if net_mode == "none" {
-            cfg.push_str("\n# cero-net-mode: none\nlxc.net.0.type = empty\n");
+            cfg.push_str("\n# thur-dev-net-mode: none\nlxc.net.0.type = empty\n");
         } else if net_mode == "nat" {
             cfg.push_str(&format!(
-                "\n# cero-net-mode: nat\nlxc.net.0.type = veth\nlxc.net.0.name = eth0\nlxc.net.0.flags = up\nlxc.net.0.link = {}\n",
+                "\n# thur-dev-net-mode: nat\nlxc.net.0.type = veth\nlxc.net.0.name = eth0\nlxc.net.0.flags = up\nlxc.net.0.link = {}\n",
                 crate::network::NAT_BRIDGE
             ));
         } else {
             cfg.push_str(&format!(
-                "\n# cero-net-mode: bridge\nlxc.net.0.type = veth\nlxc.net.0.name = eth0\nlxc.net.0.flags = up\nlxc.net.0.link = {bridge}\n"
+                "\n# thur-dev-net-mode: bridge\nlxc.net.0.type = veth\nlxc.net.0.name = eth0\nlxc.net.0.flags = up\nlxc.net.0.link = {bridge}\n"
             ));
         }
         if let Some(mem) = req.memory_mb {
@@ -1521,11 +1521,11 @@ pub fn create_container(req: CreateContainerRequest) -> Result<(), String> {
         if let Some(lim) = req.cpu_limit.filter(|l| *l > 0.0) {
             let clamped = lim.clamp(0.05, 64.0);
             let quota = ((clamped * 100_000.0).round() as u64).max(5_000);
-            cfg.push_str(&format!("# cero-cpulimit: {clamped}\nlxc.cgroup2.cpu.max = {quota} 100000\n"));
+            cfg.push_str(&format!("# thur-dev-cpulimit: {clamped}\nlxc.cgroup2.cpu.max = {quota} 100000\n"));
         }
         if let Some(units) = req.cpu_units {
             let u = units.clamp(8, 10000);
-            cfg.push_str(&format!("# cero-cpuunits: {u}\nlxc.cgroup2.cpu.weight = {}\n", (u / 10).clamp(1, 10000)));
+            cfg.push_str(&format!("# thur-dev-cpuunits: {u}\nlxc.cgroup2.cpu.weight = {}\n", (u / 10).clamp(1, 10000)));
         }
         if net_mode != "none" {
             if let Some(ip) = req.ip_cidr.as_deref().map(str::trim).filter(|s| !s.is_empty() && !s.contains('\n')) {
@@ -1544,10 +1544,10 @@ pub fn create_container(req: CreateContainerRequest) -> Result<(), String> {
                 cfg.push_str(&format!("lxc.net.0.hwaddr = {mac}\n"));
             }
             if let Some(v) = req.vlan.filter(|v| (1..=4094).contains(v)) {
-                cfg.push_str(&format!("# cero-vlan: {v}\n"));
+                cfg.push_str(&format!("# thur-dev-vlan: {v}\n"));
             }
             if let Some(r) = req.rate_mbps.filter(|r| *r > 0) {
-                cfg.push_str(&format!("# cero-rate: {}\n", r.min(100_000)));
+                cfg.push_str(&format!("# thur-dev-rate: {}\n", r.min(100_000)));
             }
         }
         if req.onboot.unwrap_or(false) {
@@ -1572,20 +1572,20 @@ pub fn create_container(req: CreateContainerRequest) -> Result<(), String> {
             cfg.push_str("lxc.apparmor.profile = unconfined\n");
         }
         if let Some(d) = req.dns.as_deref().map(str::trim).filter(|s| !s.is_empty() && !s.contains('\n')) {
-            cfg.push_str(&format!("# cero-dns: {d}\n"));
+            cfg.push_str(&format!("# thur-dev-dns: {d}\n"));
         }
         if let Some(sd) = req.searchdomain.as_deref().map(str::trim).filter(|s| !s.is_empty() && !s.contains('\n')) {
-            cfg.push_str(&format!("# cero-searchdomain: {sd}\n"));
+            cfg.push_str(&format!("# thur-dev-searchdomain: {sd}\n"));
         }
-        cfg.push_str(&format!("# cero-ctid: {assigned_id}\n"));
+        cfg.push_str(&format!("# thur-dev-ctid: {assigned_id}\n"));
         cfg.push_str(&format!("lxc.net.0.veth.pair = veth{assigned_id}i0\n"));
         if let Some(ord) = req.startup_order {
-            cfg.push_str(&format!("# cero-order: {ord}\n"));
+            cfg.push_str(&format!("# thur-dev-order: {ord}\n"));
         }
         if let Some(tags) = &req.tags {
             let clean_tags: Vec<String> = tags.iter().filter_map(|t| sanitize_tag(t).ok()).collect();
             if !clean_tags.is_empty() {
-                cfg.push_str(&format!("# cero-tags: {}\n", clean_tags.join(",")));
+                cfg.push_str(&format!("# thur-dev-tags: {}\n", clean_tags.join(",")));
             }
         }
         let _ = fs::write(&cfg_path, cfg);
@@ -1692,7 +1692,7 @@ pub fn update_container(name: &str, req: UpdateContainerRequest) -> Result<(), S
             .unwrap_or(1);
         let existing_lim = raw
             .lines()
-            .find_map(|l| l.trim().strip_prefix("# cero-cpulimit:")?.trim().parse::<f64>().ok())
+            .find_map(|l| l.trim().strip_prefix("# thur-dev-cpulimit:")?.trim().parse::<f64>().ok())
             .unwrap_or(0.0);
         let eff_cores = req.cores.unwrap_or(existing_cores).clamp(1, 64);
         let eff_lim = req.cpu_limit.unwrap_or(existing_lim);
@@ -1808,20 +1808,20 @@ pub fn update_container(name: &str, req: UpdateContainerRequest) -> Result<(), S
         .lines()
         .filter(|l| {
             let t = l.trim();
-            !(req.net_mode.is_some() && t.starts_with("# cero-net-mode:"))
-                && !(eff_net_mode == "none" && (t.starts_with("lxc.net.0.") || t.starts_with("# cero-vlan:") || t.starts_with("# cero-rate:")))
+            !(req.net_mode.is_some() && t.starts_with("# thur-dev-net-mode:"))
+                && !(eff_net_mode == "none" && (t.starts_with("lxc.net.0.") || t.starts_with("# thur-dev-vlan:") || t.starts_with("# thur-dev-rate:")))
                 && !updates.iter().any(|(k, _)| t.starts_with(k) && t[k.len()..].trim_start().starts_with('='))
                 && !removals.iter().any(|k| t.starts_with(k) && t[k.len()..].trim_start().starts_with('='))
         })
         .map(String::from)
         .collect();
     if req.net_mode.is_some() {
-        lines.push(format!("# cero-net-mode: {eff_net_mode}"));
+        lines.push(format!("# thur-dev-net-mode: {eff_net_mode}"));
     }
     for (k, v) in &updates {
         lines.push(format!("{k} = {v}"));
     }
-    // Append bind mount (host_path:ct_rel_path, e.g. /mnt/cero-disks/naspool:mnt/nas)
+    // Append bind mount (host_path:ct_rel_path, e.g. /mnt/thur-dev-disks/naspool:mnt/nas)
     if let Some(mp) = req.add_mount.as_deref().map(str::trim).filter(|s| !s.is_empty() && !s.contains('\n')) {
         if let Some((host_p, ct_p)) = mp.split_once(':') {
             let hp = host_p.trim();
@@ -1864,7 +1864,7 @@ pub fn update_container(name: &str, req: UpdateContainerRequest) -> Result<(), S
         }
         let cur_ctid = lines
             .iter()
-            .find_map(|l| l.trim().strip_prefix("# cero-ctid:").and_then(|s| s.trim().parse::<u32>().ok()))
+            .find_map(|l| l.trim().strip_prefix("# thur-dev-ctid:").and_then(|s| s.trim().parse::<u32>().ok()))
             .unwrap_or(100);
         lines.push(format!("lxc.net.{idx}.type = veth"));
         lines.push(format!("lxc.net.{idx}.name = eth{idx}"));
@@ -1887,16 +1887,16 @@ pub fn update_container(name: &str, req: UpdateContainerRequest) -> Result<(), S
             lines.push(format!("lxc.net.{idx}.hwaddr = {mac}"));
         }
         if let Some(v) = nic.vlan.filter(|v| (1..=4094).contains(v)) {
-            lines.push(format!("# cero-net{idx}-vlan: {v}"));
+            lines.push(format!("# thur-dev-net{idx}-vlan: {v}"));
         }
         if let Some(r) = nic.rate_mbps.filter(|r| *r > 0) {
-            lines.push(format!("# cero-net{idx}-rate: {}", r.min(100_000)));
+            lines.push(format!("# thur-dev-net{idx}-rate: {}", r.min(100_000)));
         }
     }
     if let Some(rm_nic) = req.remove_nic_idx.filter(|i| (1..=7).contains(i)) {
         let pfx = format!("lxc.net.{rm_nic}.");
-        let vpfx = format!("# cero-net{rm_nic}-vlan:");
-        let rpfx = format!("# cero-net{rm_nic}-rate:");
+        let vpfx = format!("# thur-dev-net{rm_nic}-vlan:");
+        let rpfx = format!("# thur-dev-net{rm_nic}-rate:");
         lines.retain(|l| !l.trim().starts_with(&pfx) && !l.trim().starts_with(&vpfx) && !l.trim().starts_with(&rpfx));
     }
     if let Some(br2) = req.extra_nic.as_deref().and_then(|b| sanitize_tag(b).ok()) {
@@ -1913,7 +1913,7 @@ pub fn update_container(name: &str, req: UpdateContainerRequest) -> Result<(), S
                 lines.push(format!("lxc.seccomp.profile = {prof}"));
             } else {
                 // Keep default seccomp intact rather than disabling syscall filtering entirely.
-                lines.push("# cero-features-keyctl: requested".into());
+                lines.push("# thur-dev-features-keyctl: requested".into());
             }
         }
     }
@@ -1925,10 +1925,10 @@ pub fn update_container(name: &str, req: UpdateContainerRequest) -> Result<(), S
         }
     }
     if let Some(mknod_en) = req.features_mknod {
-        lines.retain(|l| !l.trim().starts_with("# cero-features-mknod:") && !l.trim().starts_with("lxc.cap.keep = mknod"));
+        lines.retain(|l| !l.trim().starts_with("# thur-dev-features-mknod:") && !l.trim().starts_with("lxc.cap.keep = mknod"));
         if mknod_en {
             // Track intent only; never grant raw mknod capability via lxc.cap.keep.
-            lines.push("# cero-features-mknod: 1".into());
+            lines.push("# thur-dev-features-mknod: 1".into());
         }
     }
     if let Some(ref fm) = req.features_mount {
@@ -1939,12 +1939,12 @@ pub fn update_container(name: &str, req: UpdateContainerRequest) -> Result<(), S
             .collect();
         lines.retain(|l| {
             let t = l.trim();
-            !t.starts_with("# cero-features-mount:")
+            !t.starts_with("# thur-dev-features-mount:")
                 && !(t.starts_with("lxc.apparmor.raw") && t.contains("mount fstype="))
                 && t != "lxc.apparmor.profile = unconfined"
         });
         if !allowed.is_empty() {
-            lines.push(format!("# cero-features-mount: {}", allowed.join(",")));
+            lines.push(format!("# thur-dev-features-mount: {}", allowed.join(",")));
             for fstype in &allowed {
                 lines.push(format!("lxc.apparmor.raw = mount fstype={fstype},"));
             }
@@ -1952,14 +1952,14 @@ pub fn update_container(name: &str, req: UpdateContainerRequest) -> Result<(), S
     }
     if let Some(ref cm) = req.console_mode {
         if matches!(cm.as_str(), "tty" | "shell") {
-            lines.retain(|l| !l.trim().starts_with("# cero-console:"));
-            lines.push(format!("# cero-console: {cm}"));
+            lines.retain(|l| !l.trim().starts_with("# thur-dev-console:"));
+            lines.push(format!("# thur-dev-console: {cm}"));
         }
     }
     if let Some(prot) = req.protection {
-        lines.retain(|l| l.trim() != "# cero-protection: 1");
+        lines.retain(|l| l.trim() != "# thur-dev-protection: 1");
         if prot {
-            lines.push("# cero-protection: 1".into());
+            lines.push("# thur-dev-protection: 1".into());
         }
     }
     if let Some(mbps) = req.io_mbps {
@@ -1983,9 +1983,9 @@ pub fn update_container(name: &str, req: UpdateContainerRequest) -> Result<(), S
         }
         lines.retain(|l| {
             let t = l.trim();
-            !t.starts_with("# cero-ctid:") && !(t.starts_with("lxc.net.") && t.contains(".veth.pair"))
+            !t.starts_with("# thur-dev-ctid:") && !(t.starts_with("lxc.net.") && t.contains(".veth.pair"))
         });
-        lines.push(format!("# cero-ctid: {cid}"));
+        lines.push(format!("# thur-dev-ctid: {cid}"));
         lines.push(format!("lxc.net.0.veth.pair = veth{cid}i0"));
         for idx in 1..=7usize {
             if lines.iter().any(|l| l.trim().starts_with(&format!("lxc.net.{idx}.type"))) {
@@ -1994,26 +1994,26 @@ pub fn update_container(name: &str, req: UpdateContainerRequest) -> Result<(), S
         }
     }
     if let Some(dns_raw) = req.dns.as_deref().map(str::trim).filter(|s| !s.contains('\n')) {
-        lines.retain(|l| !l.trim().starts_with("# cero-dns:"));
+        lines.retain(|l| !l.trim().starts_with("# thur-dev-dns:"));
         if !dns_raw.is_empty() {
-            lines.push(format!("# cero-dns: {dns_raw}"));
+            lines.push(format!("# thur-dev-dns: {dns_raw}"));
         }
     }
     if let Some(sd_raw) = req.searchdomain.as_deref().map(str::trim).filter(|s| !s.contains('\n')) {
-        lines.retain(|l| !l.trim().starts_with("# cero-searchdomain:"));
+        lines.retain(|l| !l.trim().starts_with("# thur-dev-searchdomain:"));
         if !sd_raw.is_empty() {
-            lines.push(format!("# cero-searchdomain: {sd_raw}"));
+            lines.push(format!("# thur-dev-searchdomain: {sd_raw}"));
         }
     }
     if let Some(lim) = req.cpu_limit {
-        lines.retain(|l| !l.trim().starts_with("# cero-cpulimit:"));
+        lines.retain(|l| !l.trim().starts_with("# thur-dev-cpulimit:"));
         if lim > 0.0 {
-            lines.push(format!("# cero-cpulimit: {}", lim.clamp(0.05, 64.0)));
+            lines.push(format!("# thur-dev-cpulimit: {}", lim.clamp(0.05, 64.0)));
         }
     }
     if let Some(units) = req.cpu_units {
-        lines.retain(|l| !l.trim().starts_with("# cero-cpuunits:"));
-        lines.push(format!("# cero-cpuunits: {}", units.clamp(8, 10000)));
+        lines.retain(|l| !l.trim().starts_with("# thur-dev-cpuunits:"));
+        lines.push(format!("# thur-dev-cpuunits: {}", units.clamp(8, 10000)));
     }
     if let Some(vmp) = &req.add_volume_mp {
         let mp_rel = vmp.mp_path.trim().trim_start_matches('/');
@@ -2055,7 +2055,7 @@ pub fn update_container(name: &str, req: UpdateContainerRequest) -> Result<(), S
             return Err(String::from_utf8_lossy(&mkfs.stderr).trim().to_string());
         }
         if lines.iter().any(|l| l.trim().starts_with("lxc.idmap")) {
-            let tmp_mp = format!("/tmp/cero-mp-chown-{clean}");
+            let tmp_mp = format!("/tmp/thur-dev-mp-chown-{clean}");
             let _ = fs::create_dir_all(&tmp_mp);
             if Command::new("mount").args(["-o", "loop", mp_str.as_str(), tmp_mp.as_str()]).status().map(|s| s.success()).unwrap_or(false) {
                 #[cfg(unix)]
@@ -2069,26 +2069,26 @@ pub fn update_container(name: &str, req: UpdateContainerRequest) -> Result<(), S
         lines.push(format!("lxc.mount.entry = {mp_str} {mp_rel} ext4 loop,create=dir 0 0"));
     }
     if let Some(ord) = req.startup_order {
-        lines.retain(|l| !l.trim().starts_with("# cero-order:"));
-        lines.push(format!("# cero-order: {ord}"));
+        lines.retain(|l| !l.trim().starts_with("# thur-dev-order:"));
+        lines.push(format!("# thur-dev-order: {ord}"));
     }
     if let Some(v) = req.vlan {
-        lines.retain(|l| !l.trim().starts_with("# cero-vlan:"));
+        lines.retain(|l| !l.trim().starts_with("# thur-dev-vlan:"));
         if (1..=4094).contains(&v) {
-            lines.push(format!("# cero-vlan: {v}"));
+            lines.push(format!("# thur-dev-vlan: {v}"));
         }
     }
     if let Some(r) = req.rate_mbps {
-        lines.retain(|l| !l.trim().starts_with("# cero-rate:"));
+        lines.retain(|l| !l.trim().starts_with("# thur-dev-rate:"));
         if r > 0 {
-            lines.push(format!("# cero-rate: {}", r.min(100_000)));
+            lines.push(format!("# thur-dev-rate: {}", r.min(100_000)));
         }
     }
     if let Some(tags) = &req.tags {
-        lines.retain(|l| !l.trim().starts_with("# cero-tags:"));
+        lines.retain(|l| !l.trim().starts_with("# thur-dev-tags:"));
         let clean_tags: Vec<String> = tags.iter().filter_map(|t| sanitize_tag(t).ok()).collect();
         if !clean_tags.is_empty() {
-            lines.push(format!("# cero-tags: {}", clean_tags.join(",")));
+            lines.push(format!("# thur-dev-tags: {}", clean_tags.join(",")));
         }
     }
     if let Some(tty) = req.tty {
@@ -2169,9 +2169,9 @@ pub fn update_container(name: &str, req: UpdateContainerRequest) -> Result<(), S
     }
     if let Some(ref hs) = req.hookscript {
         let valid_hs = crate::kvm::validate_hookscript(hs)?;
-        lines.retain(|l| !l.trim().starts_with("# cero-hookscript:"));
+        lines.retain(|l| !l.trim().starts_with("# thur-dev-hookscript:"));
         if !valid_hs.is_empty() {
-            lines.push(format!("# cero-hookscript: {valid_hs}"));
+            lines.push(format!("# thur-dev-hookscript: {valid_hs}"));
         }
     }
     fs::write(&cfg_path, format!("{}\n", lines.join("\n"))).map_err(|e| e.to_string())?;
@@ -2246,7 +2246,7 @@ fn apply_rootfs_sync_at(
     if has_eth0 {
         apply_ct_static_net_to_rootfs(root, ip4, gw4, ip6, gw6, dns);
     } else {
-        let _ = fs::remove_file(root.join("etc/systemd/network/10-cero-eth0.network"));
+        let _ = fs::remove_file(root.join("etc/systemd/network/10-thur-dev-eth0.network"));
     }
     let np_file = root.join("etc/netplan/10-lxc.yaml");
     if np_file.exists() && !extra_nics_net.is_empty() {
@@ -2294,12 +2294,12 @@ fn apply_rootfs_sync_at(
                 if let Some(g6) = e_gw6.as_deref().filter(|s| !s.is_empty()) {
                     net.push_str(&format!("Gateway={g6}\n"));
                 }
-                let p = sd_dir.join(format!("10-cero-eth{idx}.network"));
+                let p = sd_dir.join(format!("10-thur-dev-eth{idx}.network"));
                 let _ = fs::write(&p, net);
                 chown_if_unpriv(&p, unpriv);
             }
         }
-        chown_if_unpriv(&sd_dir.join("10-cero-eth0.network"), unpriv);
+        chown_if_unpriv(&sd_dir.join("10-thur-dev-eth0.network"), unpriv);
     }
     if root.join("etc").is_dir() {
         if let Some(h) = hostname.map(str::trim).filter(|s| !s.is_empty() && !s.contains('\n')) {
@@ -2340,14 +2340,14 @@ pub fn sync_ct_network_to_rootfs(name: &str) {
         std::collections::BTreeMap::new();
     for line in cfg.lines() {
         let t = line.trim();
-        if let Some(rest) = t.strip_prefix("# cero-dns:") {
+        if let Some(rest) = t.strip_prefix("# thur-dev-dns:") {
             let v = rest.trim();
             if !v.is_empty() {
                 dns = Some(v.to_string());
             }
             continue;
         }
-        if let Some(rest) = t.strip_prefix("# cero-searchdomain:") {
+        if let Some(rest) = t.strip_prefix("# thur-dev-searchdomain:") {
             let v = rest.trim();
             if !v.is_empty() {
                 searchdomain = Some(v.to_string());
@@ -2402,7 +2402,7 @@ pub fn sync_ct_network_to_rootfs(name: &str) {
             return;
         }
         let _ = Command::new("modprobe").arg("loop").status();
-        let tmp_mnt = format!("/tmp/cero-netsync-{clean}");
+        let tmp_mnt = format!("/tmp/thur-dev-netsync-{clean}");
         let _ = fs::create_dir_all(&tmp_mnt);
         if Command::new("mount")
             .args(["-o", "loop", &rootfs_path, &tmp_mnt])
@@ -2584,7 +2584,7 @@ pub fn resize_ct_volume_opts(
         let _ = fs::create_dir_all(&images_dir);
         let raw_img = images_dir.join(format!("ct-{clean}.raw"));
         let raw_str = raw_img.to_string_lossy().to_string();
-        let tmp_mnt = format!("/tmp/cero-ct-conv-{clean}");
+        let tmp_mnt = format!("/tmp/thur-dev-ct-conv-{clean}");
         let _ = fs::create_dir_all(&tmp_mnt);
         let _ = Command::new("modprobe").arg("loop").status();
 
@@ -2796,7 +2796,7 @@ fn online_resize_loop_ext4(loop_dev: &str) -> Result<(), String> {
     #[cfg(unix)]
     let tmp_base = {
         use std::os::unix::fs::PermissionsExt;
-        let base = std::path::PathBuf::from("/run/cero-ve/tmp");
+        let base = std::path::PathBuf::from("/run/thur-dev/tmp");
         fs::create_dir_all(&base).map_err(|e| e.to_string())?;
         let _ = fs::set_permissions(&base, fs::Permissions::from_mode(0o700));
         base
@@ -2935,9 +2935,9 @@ pub fn clone_container_opts(
                     t.starts_with(&format!("lxc.net.{i}.hwaddr"))
                         || t.starts_with(&format!("lxc.net.{i}.veth.pair"))
                 });
-                t != "# cero-template"
-                    && t != "# cero-protection: 1"
-                    && !t.starts_with("# cero-ctid:")
+                t != "# thur-dev-template"
+                    && t != "# thur-dev-protection: 1"
+                    && !t.starts_with("# thur-dev-ctid:")
                     && !t.starts_with("lxc.net.0.veth.pair")
                     && !t.starts_with("lxc.net.0.hwaddr")
                     && !t.starts_with("lxc.uts.name")
@@ -2975,7 +2975,7 @@ pub fn clone_container_opts(
         }
         lines.push(format!("lxc.uts.name = {d}"));
         lines.push(format!("lxc.rootfs.path = loop:{dst_raw_str}"));
-        lines.push(format!("# cero-ctid: {new_id}"));
+        lines.push(format!("# thur-dev-ctid: {new_id}"));
         lines.push(format!("lxc.net.0.veth.pair = veth{new_id}i0"));
         fs::write(format!("{dst_dir}/config"), format!("{}\n", lines.join("\n"))).map_err(|e| e.to_string())?;
         sync_ct_network_to_rootfs(&d);
@@ -3000,14 +3000,14 @@ pub fn clone_container_opts(
                     t.starts_with(&format!("lxc.net.{idx}.veth.pair"))
                         || t.starts_with(&format!("lxc.net.{idx}.hwaddr"))
                 });
-                t != "# cero-template"
-                    && t != "# cero-protection: 1"
-                    && !t.starts_with("# cero-ctid:")
+                t != "# thur-dev-template"
+                    && t != "# thur-dev-protection: 1"
+                    && !t.starts_with("# thur-dev-ctid:")
                     && !is_net_reset
             })
             .map(String::from)
             .collect();
-        cleaned.push(format!("# cero-ctid: {new_id}"));
+        cleaned.push(format!("# thur-dev-ctid: {new_id}"));
         cleaned.push(format!("lxc.net.0.veth.pair = veth{new_id}i0"));
         for idx in 1..=7usize {
             if cleaned.iter().any(|l| l.trim().starts_with(&format!("lxc.net.{idx}.type"))) {
@@ -3085,7 +3085,7 @@ pub fn move_ct_volume_opts(
     } else if Path::new(&src_rootfs).is_dir() {
         let used_bytes = cached_dir_usage_bytes(&src_rootfs).unwrap_or(1_073_741_824);
         let alloc_gb = (used_bytes.div_ceil(1024 * 1024 * 1024).saturating_add(4)).clamp(8, 4096);
-        let tmp_mnt = format!("/tmp/cero-ct-move-{clean}");
+        let tmp_mnt = format!("/tmp/thur-dev-ct-move-{clean}");
         let _ = fs::create_dir_all(&tmp_mnt);
         let _ = Command::new("modprobe").arg("loop").status();
         let ok = Command::new("truncate")
@@ -3153,8 +3153,8 @@ pub fn convert_ct_to_template(name: &str) -> Result<String, String> {
     }
     let cfg_path = format!("/var/lib/lxc/{clean}/config");
     let mut cfg = fs::read_to_string(&cfg_path).map_err(|_| format!("Container '{clean}' not found"))?;
-    if !cfg.lines().any(|l| l.trim() == "# cero-template") {
-        cfg.push_str("\n# cero-template\n");
+    if !cfg.lines().any(|l| l.trim() == "# thur-dev-template") {
+        cfg.push_str("\n# thur-dev-template\n");
         fs::write(&cfg_path, cfg).map_err(|e| e.to_string())?;
     }
     Ok(format!("Converted CT '{clean}' to template"))
@@ -3192,7 +3192,7 @@ pub fn container_action(name: &str, action: &str) -> Result<(), String> {
     let hook = read_ct_view_extras(&clean).4;
     if action == "start" {
         if let Ok(raw_cfg) = fs::read_to_string(format!("/var/lib/lxc/{clean}/config")) {
-            if raw_cfg.lines().any(|l| l.trim() == "# cero-template") {
+            if raw_cfg.lines().any(|l| l.trim() == "# thur-dev-template") {
                 return Err(format!("CT '{clean}' is a template; clone it before starting"));
             }
         }
@@ -3375,7 +3375,7 @@ pub fn container_action(name: &str, action: &str) -> Result<(), String> {
                         }
                         if let Some(rate_mbps) = cfg_raw
                             .lines()
-                            .find_map(|l| l.trim().strip_prefix(&format!("# cero-net{idx}-rate:")).and_then(|s| s.trim().parse::<u32>().ok()))
+                            .find_map(|l| l.trim().strip_prefix(&format!("# thur-dev-net{idx}-rate:")).and_then(|s| s.trim().parse::<u32>().ok()))
                         {
                             if rate_mbps > 0 {
                                 let _ = Command::new("tc")
@@ -3415,7 +3415,7 @@ pub fn templates_cache_dir_for(storage: Option<&str>) -> std::path::PathBuf {
     crate::storage_pools::pool_root(storage).join("template/cache")
 }
 
-const TEMPLATE_CATALOG_FILE: &str = "/var/lib/cero-ve/template-catalog.json";
+const TEMPLATE_CATALOG_FILE: &str = "/var/lib/thur-dev/template-catalog.json";
 
 pub fn parse_aplinfo(raw: &str, base_url: &str, default_section: &str, source: &str) -> Vec<LxcTemplateView> {
     let mut out = Vec::new();
@@ -3873,7 +3873,7 @@ pub async fn pull_oci_template_in(
     #[cfg(unix)]
     let tmp_base = {
         use std::os::unix::fs::PermissionsExt;
-        let base = std::path::PathBuf::from("/run/cero-ve/tmp");
+        let base = std::path::PathBuf::from("/run/thur-dev/tmp");
         fs::create_dir_all(&base).map_err(|e| e.to_string())?;
         let _ = fs::set_permissions(&base, fs::Permissions::from_mode(0o700));
         base
@@ -3882,7 +3882,7 @@ pub async fn pull_oci_template_in(
     let tmp_base = std::env::temp_dir();
 
     if has_crane {
-        let tmp_tar = tmp_base.join(format!("cero-oci-{}.tar", crate::auth::random_hex(8)));
+        let tmp_tar = tmp_base.join(format!("thur-dev-oci-{}.tar", crate::auth::random_hex(8)));
         let exp = tokio::process::Command::new("crane")
             .args(["export", &clean_ref, &tmp_tar.to_string_lossy()])
             .output()
@@ -3909,7 +3909,7 @@ pub async fn pull_oci_template_in(
     }
 
     if has_skopeo && has_umoci {
-        let work = tmp_base.join(format!("cero-oci-{}", crate::auth::random_hex(8)));
+        let work = tmp_base.join(format!("thur-dev-oci-{}", crate::auth::random_hex(8)));
         let _ = fs::remove_dir_all(&work);
         fs::create_dir_all(&work).map_err(|e| e.to_string())?;
         let oci_dir = work.join("img");
@@ -4020,7 +4020,7 @@ pub async fn download_lxc_template_in(storage: Option<&str>, dist: &str, release
 }
 
 fn ensure_seccomp_keyctl_profile() -> Option<String> {
-    let dst = "/etc/cero-ve/seccomp-keyctl.conf";
+    let dst = "/etc/thur-dev/seccomp-keyctl.conf";
     let src = "/usr/share/lxc/config/common.seccomp";
     if let Ok(raw) = fs::read_to_string(src) {
         let filtered: Vec<&str> = raw
@@ -4030,7 +4030,7 @@ fn ensure_seccomp_keyctl_profile() -> Option<String> {
                 first != "keyctl"
             })
             .collect();
-        let _ = fs::create_dir_all("/etc/cero-ve");
+        let _ = fs::create_dir_all("/etc/thur-dev");
         if fs::write(dst, format!("{}\n", filtered.join("\n"))).is_ok() {
             return Some(dst.into());
         }
@@ -4403,7 +4403,7 @@ mod tests {
 
     #[test]
     fn injects_netplan_static_ip_for_ubuntu_ct() {
-        let dir = std::env::temp_dir().join("cero_ct_netplan_test");
+        let dir = std::env::temp_dir().join("thur_dev_ct_netplan_test");
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(dir.join("etc/netplan")).unwrap();
         fs::write(dir.join("etc/netplan/10-lxc.yaml"), "network:\n  version: 2\n  ethernets:\n    eth0:\n      dhcp4: true\n").unwrap();
@@ -4442,15 +4442,15 @@ mod tests {
     #[test]
     fn parses_ct_extended_meta_features_and_extra_nics() {
         let cfg = "\
-# cero-protection: 1
-# cero-console: shell
+# thur-dev-protection: 1
+# thur-dev-console: shell
 lxc.seccomp.profile =
 lxc.mount.entry = /dev/fuse dev/fuse none bind,optional,create=file
 lxc.net.1.type = veth
 lxc.net.1.name = eth1
 lxc.net.1.link = vmbr1
 lxc.net.1.ipv4.address = 10.10.0.5/24
-# cero-net1-vlan: 30
+# thur-dev-net1-vlan: 30
 ";
         let (prot, keyctl, fuse, console_mode, nics) = parse_ct_extended_meta_from_str(cfg);
         assert!(prot);
@@ -4526,8 +4526,8 @@ ubuntu;noble;amd64;cloud;20261201_07:42;/images/ubuntu/noble/amd64/cloud/2026120
     #[test]
     fn parses_ct_net_mode_bridge_nat_none() {
         assert_eq!(parse_ct_net_mode_from_str("lxc.net.0.type = veth\nlxc.net.0.link = vmbr0\n"), "bridge");
-        assert_eq!(parse_ct_net_mode_from_str("lxc.net.0.type = veth\nlxc.net.0.link = ceronat0\n"), "nat");
+        assert_eq!(parse_ct_net_mode_from_str("lxc.net.0.type = veth\nlxc.net.0.link = thurnat0\n"), "nat");
         assert_eq!(parse_ct_net_mode_from_str("lxc.net.0.type = empty\n"), "none");
-        assert_eq!(parse_ct_net_mode_from_str("# cero-net-mode: nat\nlxc.net.0.type = empty\n"), "none");
+        assert_eq!(parse_ct_net_mode_from_str("# thur-dev-net-mode: nat\nlxc.net.0.type = empty\n"), "none");
     }
 }

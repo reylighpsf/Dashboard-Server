@@ -1,41 +1,41 @@
 [package]
-name = "cero-ve"
+name = "thur-dev"
 version = "1.0.1"
 edition = "2021"
 license = "AGPL-3.0-or-later"
-description = "Cero VE Native: 1:1 Proxmox-style multi-daemon 100% Rust hypervisor on Debian 13"
+description = "Thur-dev: Multi-daemon 100% Rust hypervisor and built-in NAS on Debian 13"
 
 [lib]
-name = "cero_core"
+name = "thur_dev_core"
 path = "src/lib.rs"
 
 [[bin]]
-name = "cero-proxy"
-path = "src/bin/cero_proxy.rs"
+name = "thur-dev-proxy"
+path = "src/bin/thur_dev_proxy.rs"
 
 [[bin]]
-name = "cero-daemon"
-path = "src/bin/cero_daemon.rs"
+name = "thur-dev-daemon"
+path = "src/bin/thur_dev_daemon.rs"
 
 [[bin]]
-name = "cero-statd"
-path = "src/bin/cero_statd.rs"
+name = "thur-dev-statd"
+path = "src/bin/thur_dev_statd.rs"
 
 [[bin]]
-name = "cero-ha"
-path = "src/bin/cero_ha.rs"
+name = "thur-dev-ha"
+path = "src/bin/thur_dev_ha.rs"
 
 [[bin]]
-name = "cero-guests"
-path = "src/bin/cero_guests.rs"
+name = "thur-dev-guests"
+path = "src/bin/thur_dev_guests.rs"
 
 [[bin]]
-name = "cero"
-path = "src/bin/cero.rs"
+name = "thur-dev"
+path = "src/bin/thur_dev.rs"
 
 [[bin]]
-name = "cero-installer"
-path = "src/bin/cero_installer.rs"
+name = "thur-dev-installer"
+path = "src/bin/thur_dev_installer.rs"
 
 [dependencies]
 argon2 = "0.5"

@@ -1,0 +1,62 @@
+#!/bin/bash
+set -euo pipefail
+
+mkdir -p /var/lib/thur-dev/vms /var/lib/thur-dev/images /var/lib/thur-dev/isos /var/lib/thur-dev/backups /var/lib/thur-dev/template/cache /etc/thur-dev/tls /etc/qemu /run/thur-dev
+
+# Create dedicated unprivileged user for thur-dev-proxy
+if ! id -u thur-dev >/dev/null 2>&1; then
+  useradd --system --no-create-home --shell /usr/sbin/nologin thur-dev || true
+fi
+
+# Generate self-signed TLS certificate for native HTTPS on :8006
+if [ ! -f /etc/thur-dev/tls/cert.pem ] && command -v openssl >/dev/null 2>&1; then
+  HOST_SAN="DNS:thur-dev,DNS:localhost,IP:127.0.0.1"
+  HN=$(hostname -s 2>/dev/null || true)
+  [ -n "$HN" ] && [ "$HN" != "thur-dev" ] && HOST_SAN="${HOST_SAN},DNS:${HN}"
+  PRIMARY_IP=$(hostname -I 2>/dev/null | awk '{print $1}' || true)
+  [ -n "$PRIMARY_IP" ] && HOST_SAN="${HOST_SAN},IP:${PRIMARY_IP}"
+  openssl req -x509 -newkey rsa:2048 -nodes \
+    -keyout /etc/thur-dev/tls/key.pem \
+    -out /etc/thur-dev/tls/cert.pem \
+    -days 3650 -subj "/CN=thur-dev/O=Thur-dev/OU=Thur-dev" \
+    -addext "subjectAltName=${HOST_SAN}" >/dev/null 2>&1 || true
+  chown -R thur-dev:thur-dev /etc/thur-dev/tls || true
+  chmod 0600 /etc/thur-dev/tls/key.pem || true
+  chmod 0644 /etc/thur-dev/tls/cert.pem || true
+fi
+
+if ! grep -q '^allow all' /etc/qemu/bridge.conf 2>/dev/null; then
+  echo "allow all" > /etc/qemu/bridge.conf
+fi
+chmod 0644 /etc/qemu/bridge.conf
+
+# Ensure Debian 13 Security/Updates sources are present
+if [ -f /etc/apt/sources.list ] && ! grep -q 'trixie-security' /etc/apt/sources.list 2>/dev/null; then
+  cat <<'APT_EOF' > /etc/apt/sources.list
+deb https://deb.debian.org/debian trixie main contrib non-free-firmware
+deb https://deb.debian.org/debian trixie-updates main contrib non-free-firmware
+deb https://security.debian.org/debian-security trixie-security main contrib non-free-firmware
+APT_EOF
+fi
+
+chmod 0755 /usr/sbin/thur-dev-banner /etc/network/if-up.d/thur-dev-banner 2>/dev/null || true
+sysctl -p /etc/sysctl.d/99-thur-dev-console.conf >/dev/null 2>&1 || true
+/usr/sbin/thur-dev-banner >/dev/null 2>&1 || true
+
+if command -v systemctl >/dev/null 2>&1; then
+  mkdir -p /etc/default
+  printf 'USE_LXC_BRIDGE="false"\n' > /etc/default/lxc-net
+  systemctl disable lxc-net.service 2>/dev/null || true
+  systemctl enable lxcfs.service 2>/dev/null || true
+  systemctl enable thur-dev-daemon.service thur-dev-proxy.service thur-dev-statd.service thur-dev-ha.service thur-dev-guests.service thur-dev-banner.service || true
+  if [ -d /run/systemd/system ]; then
+    systemctl stop lxc-net.service 2>/dev/null || true
+    ip link delete lxcbr0 2>/dev/null || true
+    systemctl start lxcfs.service 2>/dev/null || true
+    systemctl daemon-reload || true
+    /usr/sbin/thur-dev-banner >/dev/null 2>&1 || true
+    systemctl restart --no-block thur-dev-daemon.service thur-dev-statd.service thur-dev-ha.service thur-dev-proxy.service || true
+  fi
+fi
+
+exit 0

@@ -6,8 +6,8 @@ use std::process::Command;
 use crate::cluster::load_cluster;
 use crate::kvm::sanitize_tag;
 
-const REALMS_FILE: &str = "/etc/cero-ve/realms.json";
-const ACME_FILE: &str = "/etc/cero-ve/acme.json";
+const REALMS_FILE: &str = "/etc/thur-dev/realms.json";
+const ACME_FILE: &str = "/etc/thur-dev/acme.json";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AuthRealm {
@@ -213,7 +213,7 @@ fn pick_ceph_mon_ip(ips: &[String], public_network: &str) -> String {
 pub fn bootstrap_ceph_mon(public_network: &str) -> Result<String, String> {
     let host = fs::read_to_string("/etc/hostname")
         .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "cerove".into());
+        .unwrap_or_else(|_| "thur-dev".into());
     let fsid = fs::read_to_string("/proc/sys/kernel/random/uuid")
         .map(|s| s.trim().to_string())
         .unwrap_or_else(|_| "00000000-0000-4000-8000-000000000001".into());
@@ -297,7 +297,7 @@ pub fn create_cephfs(name: &str) -> Result<String, String> {
     let clean = sanitize_tag(name)?;
     let host = fs::read_to_string("/etc/hostname")
         .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "cerove".into());
+        .unwrap_or_else(|_| "thur-dev".into());
     let script = format!(
         "set -e; \
          ceph osd pool create {clean}_data 32; \
@@ -319,13 +319,13 @@ pub fn create_cephfs(name: &str) -> Result<String, String> {
          chmod 600 /etc/ceph/admin.secret; \
          MON_HOST=$(awk -F= '/^[[:space:]]*mon host[[:space:]]*=/{{gsub(/[[:space:]]/,\"\",$2); print $2; exit}}' /etc/ceph/ceph.conf); \
          [ -n \"$MON_HOST\" ] || MON_HOST=$(hostname -I | awk '{{print $1}}'); \
-         mkdir -p /mnt/cero-cephfs/{clean}; \
-         (mount -t ceph \"admin@.{clean}=/\" /mnt/cero-cephfs/{clean} -o \"mon_addr=${{MON_HOST}},secretfile=/etc/ceph/admin.secret\" \
-          || mount -t ceph \"${{MON_HOST}}:/\" /mnt/cero-cephfs/{clean} -o \"name=admin,secretfile=/etc/ceph/admin.secret,fs={clean}\" \
-          || mount -t ceph \"${{MON_HOST}}:6789:/\" /mnt/cero-cephfs/{clean} -o \"name=admin,secretfile=/etc/ceph/admin.secret\" \
-          || mount -t ceph \":/\" /mnt/cero-cephfs/{clean} -o \"name=admin,secretfile=/etc/ceph/admin.secret\" \
-          || ceph-fuse -r / /mnt/cero-cephfs/{clean}); \
-         mountpoint -q /mnt/cero-cephfs/{clean} || {{ echo 'CephFS mount failed at /mnt/cero-cephfs/{clean}' >&2; exit 1; }}"
+         mkdir -p /mnt/thur-dev-cephfs/{clean}; \
+         (mount -t ceph \"admin@.{clean}=/\" /mnt/thur-dev-cephfs/{clean} -o \"mon_addr=${{MON_HOST}},secretfile=/etc/ceph/admin.secret\" \
+          || mount -t ceph \"${{MON_HOST}}:/\" /mnt/thur-dev-cephfs/{clean} -o \"name=admin,secretfile=/etc/ceph/admin.secret,fs={clean}\" \
+          || mount -t ceph \"${{MON_HOST}}:6789:/\" /mnt/thur-dev-cephfs/{clean} -o \"name=admin,secretfile=/etc/ceph/admin.secret\" \
+          || mount -t ceph \":/\" /mnt/thur-dev-cephfs/{clean} -o \"name=admin,secretfile=/etc/ceph/admin.secret\" \
+          || ceph-fuse -r / /mnt/thur-dev-cephfs/{clean}); \
+         mountpoint -q /mnt/thur-dev-cephfs/{clean} || {{ echo 'CephFS mount failed at /mnt/thur-dev-cephfs/{clean}' >&2; exit 1; }}"
     );
     let out = Command::new("bash")
         .args(["-c", &script])
@@ -337,7 +337,7 @@ pub fn create_cephfs(name: &str) -> Result<String, String> {
     let _ = crate::storage_pools::add_pool(crate::storage_pools::AddPoolRequest {
         id: format!("cephfs-{clean}"),
         kind: "cephfs".into(),
-        target: format!("/mnt/cero-cephfs/{clean}"),
+        target: format!("/mnt/thur-dev-cephfs/{clean}"),
         content: Some("iso, vztmpl, backups".into()),
         username: None,
         password: None,
@@ -384,7 +384,7 @@ pub async fn sync_ceph_to_cluster() -> Result<usize, String> {
     }
     let local_host = fs::read_to_string("/etc/hostname")
         .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "cerove".into());
+        .unwrap_or_else(|_| "thur-dev".into());
     let mut synced = 0usize;
     for node in &cluster.nodes {
         if node.name == local_host {
@@ -590,7 +590,7 @@ pub async fn renew_acme_cert() -> Result<String, String> {
         domain.into(),
     ];
     if cfg.challenge_type == "dns-01" {
-        let cred_file = "/etc/cero-ve/acme-dns.ini";
+        let cred_file = "/etc/thur-dev/acme-dns.ini";
         match cfg.dns_provider.trim().to_lowercase().as_str() {
             "cloudflare" => {
                 crate::auth::write_secret_file(std::path::Path::new(cred_file), &format!("dns_cloudflare_api_token = {}\n", cfg.dns_api_token.trim()))?;
@@ -636,18 +636,18 @@ pub async fn renew_acme_cert() -> Result<String, String> {
     }
     let cert_dir = cfg.domain.trim().trim_start_matches("*.");
     let live = format!("/etc/letsencrypt/live/{cert_dir}");
-    let _ = fs::create_dir_all("/etc/cero-ve/tls");
-    fs::copy(format!("{live}/fullchain.pem"), "/etc/cero-ve/tls/cert.pem")
+    let _ = fs::create_dir_all("/etc/thur-dev/tls");
+    fs::copy(format!("{live}/fullchain.pem"), "/etc/thur-dev/tls/cert.pem")
         .map_err(|e| format!("copy cert failed: {e}"))?;
-    fs::copy(format!("{live}/privkey.pem"), "/etc/cero-ve/tls/key.pem")
+    fs::copy(format!("{live}/privkey.pem"), "/etc/thur-dev/tls/key.pem")
         .map_err(|e| format!("copy key failed: {e}"))?;
     let _ = Command::new("chown")
-        .args(["-R", "cero:cero", "/etc/cero-ve/tls"])
+        .args(["-R", "thur-dev:thur-dev", "/etc/thur-dev/tls"])
         .status();
     tokio::spawn(async {
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
         let _ = tokio::process::Command::new("systemctl")
-            .args(["restart", "--no-block", "cero-proxy"])
+            .args(["restart", "--no-block", "thur-dev-proxy"])
             .status()
             .await;
     });
