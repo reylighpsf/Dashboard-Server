@@ -35,7 +35,7 @@ const SLATE: Color = Color::Rgb(154, 166, 160);     // #9AA6A0
 const DANGER: Color = Color::Rgb(248, 113, 113);    // #F87171
 
 const FIXED_HOSTNAME: &str = "thur-dev";
-const SQUASHFS_PATH: &str = "/run/live/medium/live/thur-dev-base.squashfs";
+const SQUASHFS_PATH: &str = "/run/live/medium/install/thur-dev-base.squashfs";
 
 const INSTALLER_HTML: &str = include_str!("../assets/installer.html");
 const LOGO_PNG: &[u8] = include_bytes!("../assets/logo.png");

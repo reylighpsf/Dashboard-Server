@@ -28,7 +28,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -p "${ISO_ROOT}/live" "${ISO_ROOT}/boot/grub" "$OUT_DIR"
+mkdir -p "${ISO_ROOT}/live" "${ISO_ROOT}/install" "${ISO_ROOT}/boot/grub" "$OUT_DIR"
 
 mount_chroot() {
   local root="$1"
@@ -111,7 +111,7 @@ CHROOT_THUR
 umount_chroot "$BASE_ROOT"
 
 echo "=== [2/4] Compressing Base Image ==="
-mksquashfs "$BASE_ROOT" "${ISO_ROOT}/live/thur-dev-base.squashfs" -comp zstd -b 1M -noappend
+mksquashfs "$BASE_ROOT" "${ISO_ROOT}/install/thur-dev-base.squashfs" -comp zstd -b 1M -noappend
 rm -rf "$BASE_ROOT"
 
 echo "=== [3/4] Bootstrapping Live Installer Environment (Graphical GUI + Rust TUI Fallback) ==="
@@ -188,6 +188,9 @@ set default=0
 set timeout=5
 set color_normal=light-gray/black
 set color_highlight=black/light-cyan
+if [ "${grub_platform}" = "efi" ]; then
+    rmmod tpm
+fi
 
 menuentry "Install Thur-dev (Graphical GUI Installer - Hostname: thur-dev)" {
     linux /live/vmlinuz boot=live quiet splash

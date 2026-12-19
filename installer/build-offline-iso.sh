@@ -35,7 +35,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -p "${ISO_ROOT}/live" "${ISO_ROOT}/boot/grub" "$OUT_DIR"
+mkdir -p "${ISO_ROOT}/live" "${ISO_ROOT}/install" "${ISO_ROOT}/boot/grub" "$OUT_DIR"
 
 mount_chroot() {
   local root="$1"
@@ -129,7 +129,7 @@ CHROOT_THUR
 umount_chroot "$BASE_ROOT"
 
 echo "=== [2/4] Compressing Offline Base Image (thur-dev-base.squashfs) ==="
-mksquashfs "$BASE_ROOT" "${ISO_ROOT}/live/thur-dev-base.squashfs" -comp zstd -b 1M -noappend
+mksquashfs "$BASE_ROOT" "${ISO_ROOT}/install/thur-dev-base.squashfs" -comp zstd -b 1M -noappend
 rm -rf "$BASE_ROOT"
 
 echo "=== [3/4] Bootstrapping Live Installer Environment (Rust TUI) ==="
