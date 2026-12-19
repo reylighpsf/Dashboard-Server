@@ -1,179 +1,120 @@
-<p align="center">
-  <img src="assets/cero-ve-banner.jpg" alt="Cero VE Banner" width="100%">
-</p>
+# fathur-dev
 
-<p align="center">
-  <a href="https://github.com/cerosphere/CeroVE/releases">
-    <img src="https://img.shields.io/github/v/release/cerosphere/CeroVE?style=flat-square&color=818CF8&label=Latest%20Release" alt="Latest Release">
-  </a>
-  <a href="https://github.com/cerosphere/CeroVE/releases">
-    <img src="https://img.shields.io/github/downloads/cerosphere/CeroVE/total?style=flat-square&color=00E5A3&label=Downloads" alt="Downloads">
-  </a>
-  <a href="LICENSE">
-    <img src="https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat-square" alt="License">
-  </a>
-  <a href="https://paypal.me/wakdou">
-    <img src="https://img.shields.io/badge/Donate-PayPal-00457C?style=flat-square&logo=paypal&logoColor=white" alt="Donate via PayPal">
-  </a>
-  <a href="https://sociabuzz.com/otatt">
-    <img src="https://img.shields.io/badge/Donate-SociaBuzz-FF6B00?style=flat-square&logoColor=white" alt="Donate via SociaBuzz">
-  </a>
-</p>
+Dashboard dan control plane server berbasis Rust untuk Debian 13 (Trixie) `amd64` yang mengelola mesin virtual KVM/QEMU, kontainer LXC, storage pool, software RAID, dan layanan NAS Samba melalui antarmuka web Modern Cloud Console (Dark-Only).
 
-# Cero VE
-
-**An ultra-lightweight Virtual Environment & Built-in NAS rewritten 100% in Rust on Debian 13 (Trixie).**
-
-Cero VE is a bare-metal Type-1 hypervisor and storage appliance engineered from scratch in Rust — delivering **Zero Proxmox**, **Zero Perl**, **Zero Subscription**, and **Zero Bloat**. Designed for homelabs, mini PCs, and production x86_64 servers, it runs KVM/QEMU virtual machines, LXC containers, Software RAID, and Samba NAS shares with a familiar 3-pane Web UI while idling at ~150–250 MB RAM.
+Proyek ini dikembangkan di atas fondasi multi-daemon Rust (`cero-ve` v1.0.1) dan dikustomisasi ulang untuk penggunaan homelab dan infrastruktur internal.
 
 ---
 
-## Key Features
+## Arsitektur Komponen
 
-- **100% Native Rust Multi-Daemon Architecture:**
-  - `cero-proxy` — Unprivileged `:8006` web gateway with native HTTPS/TLS + HTTP auto-detect.
-  - `cero-daemon` — Internal `127.0.0.1:85` control plane for KVM/QEMU, LXC, Storage, RAID, SMB, Firewall, and Cluster APIs.
-  - `cero-statd` — Lightweight 2-second `/proc` telemetry collector and real-time history ring buffer.
-  - `cero-ha` — High-Availability watchdog, scheduled `tar.zst` backups with retention pruning, and ZFS replication.
-  - `cero-guests` — Automatic boot ordering and graceful ACPI/LXC host shutdown.
-  - `cero-installer` — Offline SquashFS installer with Graphical Kiosk and Rust TUI modes.
-- **Familiar 3-Pane Web Console:** Clean Light/Dark theme, drag-resizable splitters, 8-tab Create VM & Create CT wizards, inline noVNC console, and full-height real Linux PTY `xterm.js` web shell.
-- **Full Virtualization & Containers:**
-  - **KVM/QEMU:** SeaBIOS & OVMF UEFI, Cloud-Init ISO, Snapshots, Clone/Template, Live Disk Resize, PCIe/GPU VFIO Passthrough, and Virtual Disk Import (`.vmdk`, `.vdi`, `.vhdx`, `.raw`).
-  - **LXC Containers:** 14-distro CT templates with one-click download, upload, URL pull, snapshots, and resource limits.
-- **Built-in NAS & Multi-Format Disk Import:**
-  - **Samba (SMB) NAS Server** + SMB/CIFS & NFS client mounts.
-  - **`mdadm`, Btrfs, and ZFS RAID** management with **S.M.A.R.T health, temperature, power-on hours, and HDD spindown standby**.
-  - **Plug & Import existing disks** (`btrfs`, `ext4`, `xfs`, `ntfs`, `zfs`) migrated from TrueNAS, ZimaOS, or FygoOS — usable simultaneously for NAS shares and VM/CT storage pools.
-- **Enterprise Security & Networking:** Argon2id authentication, optional 2FA TOTP (RFC 6238), Multi-User RBAC & `CeroAPIToken`, live `nftables` firewall, SDN VXLAN, Cluster Mesh & VM Migration, ACME Let's Encrypt, Ceph Manager, and Prometheus `/metrics`.
-- **Zero-Reinstall OTA Updates:** Official APT repository pre-configured on every node — update directly from `Node → Updates` in the Web UI.
+Berdasarkan `Cargo.toml`, sistem terdiri dari library inti `cero_core` dan 7 binary:
+
+- `cero-proxy` (`src/bin/cero_proxy.rs`): Gateway web di port `8006` dengan deteksi otomatis HTTPS/TLS dan HTTP, menyajikan aset Web UI yang tertanam di binary, serta meneruskan permintaan API dan WebSocket ke `cero-daemon`.
+- `cero-daemon` (`src/bin/cero_daemon.rs`): API control plane internal di `127.0.0.1:85` berbasis Axum dan Tokio untuk endpoint `/api/v1/...`, `/metrics` (Prometheus), terminal WebSocket (`/api/v1/shell/ws`), dan proxy VNC (`/api/v1/vms/{id}/vnc`).
+- `cero-statd` (`src/bin/cero_statd.rs`): Pengumpul telemetri `/proc` setiap 2 detik dengan penyimpanan riwayat persisten ke disk.
+- `cero-ha` (`src/bin/cero_ha.rs`): Daemon High-Availability watchdog (15 detik) serta penjadwal backup, replikasi, dan sinkronisasi cluster setiap 60 detik.
+- `cero-guests` (`src/bin/cero_guests.rs`): Layanan boot/shutdown host untuk mounting remote storage, pengaturan spindown dan KSM, restorasi SDN dan firewall `nftables`, serta menyalakan atau mematikan VM/CT sesuai `startup_order`.
+- `cero` (`src/bin/cero.rs`): Utilitas CLI untuk manajemen node, VM, CT, storage, backup, cluster, HA, dan audit log.
+- `cero-installer` (`src/bin/cero_installer.rs`): Installer offline berbasis SquashFS (mode TUI dan grafis).
 
 ---
 
-## Screenshots
+## Fitur Utama
 
-### Node Summary & Live Telemetry
-<p align="center">
-  <img src="assets/screenshots/dashboard.png" alt="Cero VE Dashboard" width="100%">
-</p>
-
-### Disks, S.M.A.R.T & RAID Storage
-<p align="center">
-  <img src="assets/screenshots/disks-raid.png" alt="Cero VE Disks and RAID" width="100%">
-</p>
-
-### Built-in NAS / SMB Shares (Samba)
-<p align="center">
-  <img src="assets/screenshots/nas-smb.png" alt="Cero VE NAS SMB Shares" width="100%">
-</p>
-
-### Real Linux PTY Web Shell (`xterm.js`)
-<p align="center">
-  <img src="assets/screenshots/shell.png" alt="Cero VE Web Shell" width="100%">
-</p>
+- **Antarmuka Web Modern Cloud Console (`src/assets/`):**
+  - Tema Dark-Only (Graphite `#111417`, Charcoal `#181C20`, aksen Emerald `#10B981`) sesuai panduan di [DESIGN.md](DESIGN.md).
+  - Sidebar explorer yang dapat di-collapse (`Server View`, `Folder View`, `Storage View`, `Pool View`, `Tag View`).
+  - Navigasi konteks horizontal di atas workspace utama.
+  - Drawer Tasks & Cluster Log di bagian bawah dengan indikator jumlah task aktif di topbar.
+  - Konsol VM inline via noVNC dan terminal host/CT via `xterm.js`.
+- **Virtualisasi & Kontainer:**
+  - **KVM/QEMU (`src/kvm.rs`):** SeaBIOS dan OVMF UEFI, Cloud-Init ISO, QMP hotplug, snapshot, clone/template, passthrough PCI/USB, serta import disk (`.vmdk`, `.vdi`, `.vhdx`, `.raw`).
+  - **LXC (`src/lxc.rs`):** Manajemen kontainer, katalog template, pull OCI, snapshot, resize, clone, dan migrasi.
+- **Storage, Disk & NAS:**
+  - **Storage Pool (`src/storage_pools.rs`, `src/storage.rs`):** Directory, NFS, SMB/CIFS, ZFS, LVM-Thin, iSCSI, pengelolaan ISO, template LXC, dan snippets.
+  - **Disk & RAID (`src/raid.rs`):** Pemantauan S.M.A.R.T, format/wipe/mount disk, spindown HDD, dan Software RAID (`mdadm`).
+  - **NAS Samba (`src/smb.rs`):** Pengaturan SMB share dan user Samba langsung dari dashboard.
+- **Jaringan, Keamanan & Cluster:**
+  - **Networking & Firewall (`src/network.rs`, `src/firewall.rs`, `src/sdn.rs`):** Bridge, bond, VLAN, aturan `nftables` (IPSet, Alias, Security Group), dan SDN.
+  - **Autentikasi & RBAC (`src/auth.rs`):** Password hashing Argon2id, 2FA TOTP, multi-user RBAC, `CeroAPIToken`, dan audit log.
+  - **Cluster & Backup (`src/cluster.rs`, `src/backup.rs`, `src/enterprise.rs`):** Cluster mesh, HA failover, backup terjadwal, Corosync, ACME TLS, Ceph, dan export metrik Prometheus (`/metrics`).
 
 ---
 
-## Supported Hardware (BYOH — Bring Your Own Hardware)
+## Instalasi di Linux (Debian 13 Trixie `amd64`)
 
-Cero VE runs on almost any standard 64-bit x86_64 machine with hardware virtualization support:
+Modul backend menggunakan API khusus Linux (`/proc/`, `std::os::unix`, `UnixStream`, QEMU, LXC, dan `nftables`). Untuk menjalankan server penuh, build dan install paket `.deb` langsung di Debian 13 (`amd64`).
 
-| Form Factor | Examples |
-| :--- | :--- |
-| **Mini PCs** | Intel N100 / N95 / N305, Beelink, Minisforum, GMKtec, Intel NUC |
-| **Old Laptops & Desktops** | ThinkPad, Dell OptiPlex, HP EliteDesk, Lenovo ThinkCentre, custom PCs |
-| **NAS & Home Servers** | Terramaster, UGREEN, Aoostar, custom SATA/NVMe NAS builds |
-| **Enterprise Servers & VMs** | Dell PowerEdge, HP ProLiant, Supermicro, VirtualBox / VMware / KVM nested |
+### 1. Siapkan Tool Build & Rust
 
-### Recommended Hardware Specifications
+```bash
+sudo apt-get update
+sudo apt-get install -y git curl build-essential dpkg-dev pkg-config
 
-- **CPU:** 64-bit x86_64 with Intel VT-x or AMD-V virtualization enabled
-- **RAM:** 2 GB minimum (4 GB+ recommended for running multiple VMs & containers)
-- **System Disk:** 16 GB+ SSD / NVMe / eMMC
-- **Data Disks:** Optional additional HDDs / SSDs / NVMe drives for RAID, VM/CT pools, and NAS shares
-- **Network:** 1 Gbps+ Ethernet (multi-NIC bridging supported)
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+source "$HOME/.cargo/env"
+```
 
----
+### 2. Clone Repository & Build Binary
 
-## Getting Started & Installation
+```bash
+git clone https://github.com/reylighpsf/Dashboard-Server.git
+cd Dashboard-Server
 
-### 1. Preparation
+cargo build --release
+```
 
-- Back up all important data on the target installation drive (the installer will erase the selected OS disk).
-- Enter your machine's BIOS/UEFI settings and:
-  - Enable **Intel VT-x / AMD-V** (virtualization)
-  - Disable **Secure Boot**
-- Prepare a **4 GB+ USB flash drive**.
+### 3. Kemas & Install Paket `.deb`
 
-### 2. Download Cero VE ISO
+```bash
+mkdir -p build packaging/cero-ve-native/usr/bin
+for bin in cero cero-proxy cero-daemon cero-statd cero-ha cero-guests; do
+  cp "target/release/${bin}" "packaging/cero-ve-native/usr/bin/${bin}"
+  chmod 0755 "packaging/cero-ve-native/usr/bin/${bin}"
+done
 
-Download the latest offline installer image (`cero-ve-native-*.iso`) from the **[GitHub Releases](https://github.com/cerosphere/CeroVE/releases)** page.
+chmod 0755 packaging/cero-ve-native/DEBIAN/postinst \
+           packaging/cero-ve-native/usr/sbin/cero-banner \
+           packaging/cero-ve-native/etc/network/if-up.d/cero-banner
 
-*(Optional)* Verify file integrity against the published `SHA256SUMS` file.
+sed -i 's/\r$//' packaging/cero-ve-native/DEBIAN/postinst \
+                packaging/cero-ve-native/usr/sbin/cero-banner \
+                packaging/cero-ve-native/etc/network/if-up.d/cero-banner \
+                packaging/cero-ve-native/etc/sysctl.d/99-cero-console.conf \
+                packaging/cero-ve-native/etc/systemd/system/getty@tty1.service.d/override.conf \
+                packaging/cero-ve-native/lib/systemd/system/cero-banner.service
 
-### 3. Flash ISO to USB with Balena Etcher
+dpkg-deb --build --root-owner-group packaging/cero-ve-native build/cero-ve-native_1.0.1_amd64.deb
 
-1. Download and install **[Balena Etcher](https://etcher.balena.io/)** (Windows, macOS, or Linux).
-2. Plug in your USB flash drive.
-3. Open Balena Etcher and click **Flash from file**, then select the downloaded `cero-ve-native-*.iso`.
-4. Click **Select target** and choose your USB flash drive.
-5. Click **Flash!** and wait until flashing and validation complete.
-6. Safely eject the USB drive and plug it into your target server or mini PC.
+sudo apt-get update
+sudo apt-get install -y ./build/cero-ve-native_1.0.1_amd64.deb
+```
 
-### 4. Install Cero VE
+### 4. Hapus Repo Upstream (Agar Paket Custom Tidak Tertimpa)
 
-1. Boot your machine from the USB drive via the BIOS/UEFI Boot Menu (`F2`, `F11`, `F12`, or `Del` depending on motherboard).
-2. Select **Install Cero VE (Graphical)** or **Install Cero VE (Console TUI)**.
-3. Choose the **target OS disk**, set your **hostname** and **root password**, and configure **DHCP or Static IP**.
-4. Confirm installation and wait for the offline SquashFS extraction and GRUB setup to finish.
-5. **Remove the USB drive** when prompted and reboot.
+Skrip `postinst` bawaan masih menulis konfigurasi repo upstream ke `/etc/apt/sources.list.d/cero-ve.list`. Hapus file tersebut agar `apt upgrade` tidak menimpa build lokal Anda:
 
-### 5. First Boot & Web Console Access
+```bash
+sudo rm -f /etc/apt/sources.list.d/cero-ve.list
+```
 
-After reboot, the console screen displays your node's IP address. Open a browser from any device on your network and visit:
+### 5. Akses Dashboard
+
+Cek status service lalu buka dari browser:
+
+```bash
+systemctl status cero-proxy cero-daemon cero-statd
+```
 
 ```text
-https://<YOUR_CERO_VE_IP>:8006
+https://<IP_SERVER_LINUX>:8006
 ```
 
-- **Username:** `root`
-- **Password:** the root password set during installation
-
-*(Accept the self-signed TLS certificate on first visit, or configure Let's Encrypt under `Node → Certificates`.)*
-
-### Keeping Cero VE Updated (Official APT Repo)
-
-Every Cero VE installation comes pre-configured with the official APT repository. Update anytime via **Web UI (`Node → Updates → Refresh → Upgrade All`)** or via CLI:
-
-```bash
-apt-get update && apt-get upgrade --with-new-pkgs -y
-```
-
-To add the repository manually on an existing Debian 13 (Trixie) host:
-
-```bash
-echo "deb [trusted=yes] https://cerosphere.github.io/CeroVE/apt ./" | sudo tee /etc/apt/sources.list.d/cero-ve.list
-sudo apt-get update && sudo apt-get install -y cero-ve-native
-```
+Login menggunakan akun Linux/PAM pada server (misalnya `root` beserta password root Debian Anda).
 
 ---
 
-## Support & Donate for Coffee
+## Lisensi
 
-Cero VE is completely free, open-source, and has **zero subscription paywalls**. If this project helps your homelab or server setup, consider supporting development:
-
-- **PayPal:** [paypal.me/wakdou](https://paypal.me/wakdou)
-- **SociaBuzz:** [sociabuzz.com/otatt](https://sociabuzz.com/otatt)
-
----
-
-## Community & Feedback
-
-- **Bug Reports & Feature Requests:** [GitHub Issues](https://github.com/cerosphere/CeroVE/issues)
-- **Telegram Community:** [t.me/cerooschat](https://t.me/cerooschat)
-
----
-
-## License
-
-Cero VE is licensed under the **[GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE)**.
+Proyek ini menggunakan lisensi **[GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE)**.
