@@ -105,6 +105,61 @@ Login menggunakan akun Linux/PAM pada server (misalnya `root` beserta password r
 
 ---
 
+## Build & Instalasi via ISO Installer
+
+Selain instalasi paket `.deb` di atas, Anda juga dapat membangun file `.iso` bootable (`thur-dev-native-1.0.1-amd64.iso`) berisi Debian 13 + SquashFS offline installer.
+
+### Opsi A: Build `.iso` Otomatis via GitHub Actions
+
+Workflow [.github/workflows/build.yml](.github/workflows/build.yml) akan membangun `.deb`, `.iso`, dan `SHA256SUMS` lalu menerbitkannya di tab **Releases** saat Anda push tag versi:
+
+```bash
+git tag v1.0.1
+git push origin v1.0.1
+```
+
+### Opsi B: Build `.iso` Manual di Linux (`amd64`)
+
+Pastikan Anda sudah menyelesaikan langkah build binary (`cargo build --release`) dan menghasilkan `build/thur-dev-native_1.0.1_amd64.deb`, serta memiliki ruang kosong sekitar 6-8 GB.
+
+```bash
+# 1. Install tool pembuat ISO
+sudo apt-get update
+sudo apt-get install -y \
+  debootstrap squashfs-tools xorriso mtools \
+  grub-common grub-pc-bin grub-efi-amd64-bin \
+  curl ca-certificates
+
+# 2. (Opsional untuk Debian 13 jika /tmp bertipe tmpfs dan ukurannya kecil)
+# Alihkan folder kerja sementara dari /tmp ke /var/tmp:
+sed -i 's|/tmp/thur-dev-iso-|/var/tmp/thur-dev-iso-|g' installer/build-native-iso.sh
+
+# 3. Siapkan binary installer dan bangun file ISO
+cp target/release/thur-dev-installer build/thur-dev-installer
+chmod +x installer/build-native-iso.sh build/thur-dev-installer
+sed -i 's/\r$//' installer/build-native-iso.sh
+
+sudo bash installer/build-native-iso.sh \
+  "1.0.1" \
+  "build/thur-dev-native_1.0.1_amd64.deb" \
+  "build/thur-dev-installer" \
+  "build"
+
+sudo chown -R "$(id -u):$(id -g)" build
+ls -lh build/*.iso build/SHA256SUMS
+```
+
+### Cara Install dari File `.iso`
+
+1. **Siapkan media boot:**
+   - Untuk **VM** (KVM, Proxmox, VirtualBox, VMware): mount `thur-dev-native-1.0.1-amd64.iso` sebagai CD/DVD drive.
+   - Untuk **server fisik / mini PC**: flash `.iso` ke USB flashdisk (min. 4 GB) dengan Balena Etcher, Rufus (DD mode), atau `sudo dd if=build/thur-dev-native-1.0.1-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync`.
+2. **Pengaturan BIOS/UEFI:** aktifkan **Intel VT-x / AMD-V** dan nonaktifkan **Secure Boot**.
+3. **Jalankan installer:** pada menu GRUB pilih **Install Thur-dev (Graphical GUI Installer)** atau **Terminal TUI Installer**, pilih target disk (data lama di disk target akan terhapus), atur password `root` serta jaringan (`DHCP` atau `Static IP` pada `vmbr0`), lalu klik **Install Thur-dev**.
+4. **Reboot & akses:** cabut USB/ISO setelah instalasi selesai, reboot, lalu buka `https://<IP_SERVER>:8006` dari browser.
+
+---
+
 ## Lisensi
 
 Proyek ini menggunakan lisensi **[GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE)**.
