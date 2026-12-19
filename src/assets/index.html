@@ -1,11 +1,10 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cero VE</title>
-    <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("cero-native-theme")||"light");</script>
-    <link rel="icon" type="image/png" href="/assets/logo.png" />
+    <title>fathur-dev</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23181C20'/%3E%3Crect x='5' y='6' width='18' height='6' rx='2' fill='%232B333A' stroke='%239AA6A0' stroke-width='1.2'/%3E%3Crect x='5' y='16' width='18' height='6' rx='2' fill='%232B333A' stroke='%239AA6A0' stroke-width='1.2'/%3E%3Ccircle cx='9' cy='9' r='1.5' fill='%2310B981'/%3E%3Ccircle cx='9' cy='19' r='1.5' fill='%2310B981'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/assets/app.css" />
   </head>
   <body>
@@ -13,10 +12,16 @@
       <form id="login-form" class="login-card">
         <div class="login-header">
           <div class="brand">
-            <img src="/assets/logo.png" alt="CeroSphere" width="28" height="22" class="brand-logo" />
-            <span class="brand-name"><strong>cero</strong><span>ve</span></span>
+            <svg class="brand-mark" viewBox="0 0 28 24" width="26" height="22" aria-hidden="true">
+              <rect x="2" y="2" width="24" height="8.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+              <rect x="2" y="13.5" width="24" height="8.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+              <circle cx="7" cy="6.25" r="1.6" fill="var(--accent)" />
+              <circle cx="7" cy="17.75" r="1.6" fill="var(--accent)" />
+              <path d="M12 6.25h9M12 17.75h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.65" />
+            </svg>
+            <span class="brand-name"><strong>fathur</strong><span>-dev</span></span>
           </div>
-          <h1 class="login-title">Cero VE Login</h1>
+          <h1 class="login-title">fathur-dev Login</h1>
         </div>
         <div class="login-body">
           <div class="login-row">
@@ -47,15 +52,27 @@
       </form>
     </div>
 
-    <!-- 1:1 Proxmox VE 3-Pane Shell (Top Bar + Left Server Tree + Context Menu + Main Pane + Bottom Tasks Dock) -->
-    <div class="pve-shell" id="app-shell">
-      <header class="pve-topbar">
+    <!-- Modern Cloud Console Shell (Topbar + Collapsible Resource Sidebar + Horizontal Context Tabs + Main Workspace + Collapsible Tasks Drawer) -->
+    <div class="pve-shell fd-shell dock-collapsed" id="app-shell">
+      <header class="pve-topbar fd-topbar">
         <div class="pve-topbar-left">
-          <button type="button" class="icon-btn mobile-only" id="open-tree-btn" aria-label="Toggle resource tree"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg></button>
+          <button type="button" class="btn-secondary btn-sm mobile-only" id="open-tree-btn" aria-label="Open resource sidebar" aria-expanded="false">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg>
+            <span>Nodes</span>
+          </button>
+          <button type="button" class="icon-btn desktop-only" id="toggle-sidebar-btn" aria-label="Collapse resource sidebar" aria-expanded="true" title="Toggle sidebar">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M6 2.5v11"/></svg>
+          </button>
           <div class="brand">
-            <img src="/assets/logo.png" alt="CeroSphere" width="28" height="22" class="brand-logo" />
-            <span class="brand-name"><strong>cero</strong><span>ve</span></span>
-            <span class="version-tag">v1.0.0</span>
+            <svg class="brand-mark" viewBox="0 0 28 24" width="26" height="22" aria-hidden="true">
+              <rect x="2" y="2" width="24" height="8.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+              <rect x="2" y="13.5" width="24" height="8.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+              <circle cx="7" cy="6.25" r="1.6" fill="var(--accent)" />
+              <circle cx="7" cy="17.75" r="1.6" fill="var(--accent)" />
+              <path d="M12 6.25h9M12 17.75h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.65" />
+            </svg>
+            <span class="brand-name"><strong>fathur</strong><span>-dev</span></span>
+            <span class="version-tag">v1.0.1</span>
           </div>
           <div class="pve-search">
             <input type="search" id="tree-search" aria-label="Search VM, CT, ID, tag, or node" placeholder="Search VM, CT, ID, tag, or node..." autocomplete="off" />
@@ -66,15 +83,15 @@
         <div class="pve-topbar-right">
           <button type="button" class="btn-primary btn-sm" id="open-vm-modal-btn">Create VM</button>
           <button type="button" class="btn-secondary btn-sm" id="open-ct-modal-btn">Create CT</button>
-          <button type="button" class="btn-secondary btn-sm" id="toggle-theme-btn">Dark</button>
-          <span class="user-pill" id="user-pill">root@cerove</span>
+          <button type="button" class="btn-secondary btn-sm" id="topbar-tasks-btn" aria-expanded="false">Tasks <span class="task-count-pill" id="topbar-tasks-count" hidden>0</span></button>
+          <span class="user-pill" id="user-pill">root@fathur-dev</span>
           <button type="button" class="btn-secondary btn-sm" id="logout-btn">Logout</button>
         </div>
       </header>
 
-      <div class="pve-body">
-        <!-- Pane 1: Left Resource Tree (Server View) -->
-        <aside class="pve-tree-pane" id="pve-tree-pane" aria-label="Server View">
+      <div class="pve-body fd-body">
+        <!-- Collapsible Resource Sidebar -->
+        <aside class="pve-tree-pane fd-sidebar" id="pve-tree-pane" aria-label="Resource Explorer">
           <div class="pane-header">
             <select id="tree-view-select" class="tree-view-select" aria-label="Resource Tree View">
               <option value="server">Server View</option>
@@ -83,25 +100,24 @@
               <option value="pool">Pool View</option>
               <option value="tag">Tag View</option>
             </select>
-            <button type="button" class="icon-btn mobile-only" id="close-tree-btn" aria-label="Close">&times;</button>
+            <button type="button" class="icon-btn mobile-only" id="close-tree-btn" aria-label="Close sidebar">&times;</button>
           </div>
           <div class="tree-scroll" id="server-tree"></div>
         </aside>
         <div class="splitter-v" id="split-tree" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
         <div class="tree-backdrop" id="tree-backdrop" hidden></div>
 
-        <!-- Pane 2: Middle Context Menu (Datacenter / Node / VM / CT / Storage) -->
-        <aside class="pve-context-pane" aria-label="Context Navigation">
-          <div class="pane-header" id="context-header">Datacenter</div>
-          <nav class="context-nav" id="context-nav"></nav>
-        </aside>
-        <div class="splitter-v" id="split-ctx" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
-
-        <!-- Pane 3: Main Workspace -->
-        <main class="pve-main-pane">
-          <div class="main-toolbar" id="main-toolbar">
-            <h1 class="main-heading" id="main-heading">Datacenter - Summary</h1>
-            <div class="action-row" id="main-toolbar-actions"></div>
+        <!-- Main Workspace with Horizontal Context Navigation -->
+        <main class="pve-main-pane fd-main">
+          <div class="fd-workspace-head" id="main-toolbar">
+            <div class="main-toolbar">
+              <div class="fd-heading-group">
+                <span class="fd-context-pill" id="context-header">Datacenter</span>
+                <h1 class="main-heading" id="main-heading">Datacenter - Summary</h1>
+              </div>
+              <div class="action-row" id="main-toolbar-actions"></div>
+            </div>
+            <nav class="context-nav fd-subnav" id="context-nav" aria-label="Context Navigation"></nav>
           </div>
           <div class="main-scroll" id="main-content"></div>
         </main>
@@ -109,14 +125,14 @@
 
       <div class="splitter-h" id="split-dock" role="separator" aria-orientation="horizontal" title="Drag to resize"></div>
 
-      <!-- Bottom Collapsible Tasks Dock (Proxmox style) -->
-      <footer class="pve-tasks-dock" id="pve-tasks-dock">
+      <!-- Bottom Collapsible Tasks Drawer -->
+      <footer class="pve-tasks-dock fd-dock" id="pve-tasks-dock">
         <div class="dock-header">
           <div class="dock-tabs">
             <button type="button" class="dock-tab active" data-dock-tab="tasks">Tasks</button>
             <button type="button" class="dock-tab" data-dock-tab="log">Cluster Log</button>
           </div>
-          <button type="button" class="btn-secondary btn-xs" id="toggle-dock-btn">Expand / Collapse</button>
+          <button type="button" class="btn-secondary btn-xs" id="toggle-dock-btn">Expand</button>
         </div>
         <div class="dock-body" id="dock-tasks-body"></div>
       </footer>
@@ -602,7 +618,7 @@
           <div class="field-group"><label for="fwem-port">Dest Port(s)</label><input id="fwem-port" name="port" placeholder="80,443 or any" /></div>
         </div>
         <div class="field-row">
-          <div class="field-group"><label for="fwem-macro">Macro (opt.)</label><select id="fwem-macro" name="macro_name"><option value="">None (Manual)</option><option value="SSH">SSH (22/tcp)</option><option value="HTTP">HTTP (80/tcp)</option><option value="HTTPS">HTTPS (443/tcp)</option><option value="HTTP_HTTPS">HTTP+HTTPS</option><option value="Ping">Ping (ICMP/v6)</option><option value="DNS">DNS (53/tcp+udp)</option><option value="CeroVE">Cero VE (8006/tcp)</option><option value="SMB">SMB (445/tcp)</option><option value="NFS">NFS (2049/tcp)</option><option value="NTP">NTP (123/udp)</option><option value="SMTP">SMTP (25,465,587)</option></select></div>
+          <div class="field-group"><label for="fwem-macro">Macro (opt.)</label><select id="fwem-macro" name="macro_name"><option value="">None (Manual)</option><option value="SSH">SSH (22/tcp)</option><option value="HTTP">HTTP (80/tcp)</option><option value="HTTPS">HTTPS (443/tcp)</option><option value="HTTP_HTTPS">HTTP+HTTPS</option><option value="Ping">Ping (ICMP/v6)</option><option value="DNS">DNS (53/tcp+udp)</option><option value="CeroVE">fathur-dev (8006/tcp)</option><option value="SMB">SMB (445/tcp)</option><option value="NFS">NFS (2049/tcp)</option><option value="NTP">NTP (123/udp)</option><option value="SMTP">SMTP (25,465,587)</option></select></div>
           <div class="field-group"><label for="fwem-sg">Security Group (opt.)</label><select id="fwem-sg" name="security_group"><option value="">Manual Proto/Port</option></select></div>
           <div class="field-group"><label for="fwem-log">Log Level</label><select id="fwem-log" name="log_level"><option value="nolog">nolog</option><option value="info">info</option><option value="warning">warning</option></select></div>
           <div class="field-group"><label for="fwem-cmt">Comment</label><input id="fwem-cmt" name="comment" /></div>

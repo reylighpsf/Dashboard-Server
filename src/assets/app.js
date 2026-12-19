@@ -9,7 +9,8 @@ const state = {
   dcCollapsed: false,
   collapsedNodes: {},
   dockTab: "tasks",
-  dockCollapsed: false,
+  dockCollapsed: true,
+  sidebarCollapsed: false,
   openDrawer: "",
   diskSubTab: "physical",
   detailedDisks: [],
@@ -150,7 +151,7 @@ const FW_MACROS = [
   ["HTTP_HTTPS", "HTTP+HTTPS (80,443)"],
   ["Ping", "Ping (ICMP/v6)"],
   ["DNS", "DNS (53/tcp+udp)"],
-  ["CeroVE", "Cero VE (8006/tcp)"],
+  ["CeroVE", "fathur-dev (8006/tcp)"],
   ["SMB", "SMB (445/tcp)"],
   ["NFS", "NFS (2049/tcp)"],
   ["NTP", "NTP (123/udp)"],
@@ -738,7 +739,7 @@ function renderAuth() {
   if ($("#logout-btn")) $("#logout-btn").hidden = !state.authed;
   const pill = $("#user-pill");
   if (pill) {
-    const host = state.telemetry?.hostname || "cerove";
+    const host = state.telemetry?.hostname || "fathur-dev";
     pill.textContent = state.authed
       ? `${state.currentUser || "root"}@${host} (${state.currentRole || "Administrator"})`
       : "Not logged in";
@@ -1048,7 +1049,7 @@ function sortArrow(sortState, col) {
 }
 
 function renderTree() {
-  const host = state.telemetry?.hostname || "cerove";
+  const host = state.telemetry?.hostname || "fathur-dev";
   const q = state.search.toLowerCase();
   const matchGuest = (id, name, tags) => !q || String(name).toLowerCase().includes(q) || String(id).includes(q) || (tags || []).some((tg) => tg.toLowerCase().includes(q));
   const vms = state.vms.filter((v) => matchGuest(v.id, v.name, v.tags));
@@ -1378,7 +1379,7 @@ function renderContextNav() {
   $("#context-nav").innerHTML = tabs
     .map(
       ([k, label]) =>
-        `<button type="button" class="ctx-item ${state.tab === k ? "active" : ""}" data-tab="${k}">${ico(k)}<span>${label}</span></button>`
+        `<button type="button" class="ctx-item ${state.tab === k ? "active" : ""}" data-tab="${k}"${state.tab === k ? ' aria-current="page"' : ""}>${ico(k)}<span>${label}</span></button>`
     )
     .join("");
 }
@@ -1387,8 +1388,14 @@ function renderTasksDock() {
   document.querySelectorAll("[data-dock-tab]").forEach((b) => {
     b.classList.toggle("active", b.dataset.dockTab === state.dockTab);
   });
-  const localHost = state.telemetry?.hostname || "cerove";
+  const localHost = state.telemetry?.hostname || "fathur-dev";
   const list = (state.clusterTasks && state.clusterTasks.length) ? state.clusterTasks : state.tasks;
+  const runningCount = list.filter((t) => t.status === "running").length;
+  const countEl = $("#topbar-tasks-count");
+  if (countEl) {
+    countEl.textContent = String(runningCount);
+    countEl.hidden = runningCount === 0;
+  }
   if (state.dockTab === "log") {
     const logs = list.slice(0, 20).map(
       (t) => `<tr><td>${formatTime(t.started_at)}</td><td>${esc(t.node || localHost)}</td><td>cero-daemon</td><td><code>${esc(t.action)}</code> on <code>${esc(t.target)}</code> -> ${esc(t.status)} ${esc(t.output || "")}</td></tr>`
@@ -1420,7 +1427,7 @@ function renderTasksDock() {
 
 function renderMain() {
   const t = state.telemetry;
-  const host = t?.hostname || "cerove";
+  const host = t?.hostname || "fathur-dev";
   const toolbar = $("#main-toolbar-actions");
   toolbar.innerHTML = "";
   let heading = `${state.scopeType.toUpperCase()} - ${state.tab}`;
@@ -1585,7 +1592,7 @@ function renderMain() {
             ${
                 !c
                 ? `<form id="create-cluster-form" class="action-row">
-                     <input name="cluster_name" required placeholder="Cluster name (e.g. cero-prod)" />
+                     <input name="cluster_name" required placeholder="Cluster name (e.g. fathur-prod)" />
                      <button type="submit" class="btn-primary btn-sm">Create Cluster</button>
                    </form>`
                 : `<div class="action-row"><span class="helper-text" style="margin:0;">Quorum: ${esc(quorumLabel)}</span><button type="button" class="btn-secondary btn-sm" id="sync-cluster-btn">Sync Configs</button><button type="button" class="btn-secondary btn-sm" id="corosync-init-btn">Init Corosync</button></div>`
@@ -1603,7 +1610,7 @@ function renderMain() {
                    </div>
                  </div>
                  <form id="join-node-form" class="field-row" style="margin-bottom:12px;align-items:end;">
-                   <div class="field-group" style="margin:0;"><label for="jn-name">Peer Node Name</label><input id="jn-name" name="name" required placeholder="cerove-02" /></div>
+                   <div class="field-group" style="margin:0;"><label for="jn-name">Peer Node Name</label><input id="jn-name" name="name" required placeholder="fathur-node-02" /></div>
                    <div class="field-group" style="margin:0;"><label for="jn-ep">Peer Endpoint</label><input id="jn-ep" name="endpoint" required placeholder="https://192.168.1.51:8006" /></div>
                    <div class="field-group" style="margin:0;"><label for="jn-tok">Join Token (opt.)</label><input id="jn-tok" name="token" placeholder="Paste join token" /></div>
                    <button type="submit" class="btn-primary">Add Peer Node</button>
@@ -1612,7 +1619,7 @@ function renderMain() {
                  <tbody>${c.nodes.map((n) => `<tr><td><strong>${esc(n.name)}</strong></td><td><code>${esc(n.endpoint)}</code></td><td>${esc(n.role)}</td><td><span class="status-tag status-running">${esc(n.status)}</span></td><td>${n.role !== "primary" ? `<button type="button" class="btn-danger btn-xs" data-cluster-rm="${esc(n.name)}">Remove</button>` : "-"}</td></tr>`).join("")}</tbody></table></div>`
               : `<p class="helper-text">No cluster configured yet. Create a cluster above, or register/join a primary peer node below.</p>
                  <form id="join-cluster-self-form" class="field-row" style="align-items:end;">
-                   <div class="field-group" style="margin:0;"><label for="jcs-name">Peer / Primary Name</label><input id="jcs-name" name="name" required placeholder="cerove-01" /></div>
+                   <div class="field-group" style="margin:0;"><label for="jcs-name">Peer / Primary Name</label><input id="jcs-name" name="name" required placeholder="fathur-node-01" /></div>
                    <div class="field-group" style="margin:0;"><label for="jcs-ep">Peer / Primary Endpoint</label><input id="jcs-ep" name="endpoint" required placeholder="https://192.168.1.50:8006" /></div>
                    <div class="field-group" style="margin:0;"><label for="jcs-tok">Cluster Join Token</label><input id="jcs-tok" name="token" required placeholder="Paste join token from primary" /></div>
                    <button type="submit" class="btn-primary">Join Cluster</button>
@@ -1694,7 +1701,7 @@ function renderMain() {
         </div>
         ${fsub === "rules" ? `<section class="panel">
           <div class="panel-head"><h2>Datacenter Firewall Rules (Compiled nftables IPv4/IPv6 + Macros + IPSet + Aliases + Groups)</h2><button type="button" class="btn-primary btn-sm" id="apply-fw-btn">Apply to nftables</button></div>
-          <p class="helper-text">Ports 22 (SSH) and 8006 (Cero VE UI) are protected. Dest/Source IP accepts CIDR, Alias, or <code>+ipset_name</code>.</p>
+          <p class="helper-text">Ports 22 (SSH) and 8006 (fathur-dev UI) are protected. Dest/Source IP accepts CIDR, Alias, or <code>+ipset_name</code>.</p>
           ${renderFwRuleForm("datacenter", "any, lan_net, or +mgmt", "btn-primary")}
           <div class="table-wrap"><table><thead><tr><th>On</th><th>Order</th><th>#</th><th>Dir</th><th>Action</th><th>Source / Port</th><th>Dest / Alias / IPSet</th><th>Macro / Group / Proto</th><th>Dest Port</th><th>Log</th><th>Comment</th><th>Actions</th></tr></thead>
           <tbody>${renderFwRuleRows(state.firewall.filter((r) => !r.scope || r.scope === "datacenter"), "No firewall rules configured.")}</tbody></table></div>
@@ -1859,7 +1866,7 @@ function renderMain() {
           <div class="table-wrap"><table><thead><tr><th>Role</th><th>Privileges</th><th>Description</th></tr></thead>
           <tbody>${(state.roles || []).map((rl) => `<tr><td><strong>${esc(rl.name)}</strong></td><td><code>${esc((rl.privileges || []).join(", "))}</code></td><td>${esc(rl.description || "-")}</td></tr>`).join("") || `<tr><td colspan="3">Loading roles...</td></tr>`}</tbody></table></div></section>` : ""}
         ${psub === "tfa" ? `<section class="panel"><div class="panel-head"><h2>Two-Factor Authentication (TOTP / Authenticator App)</h2></div>
-          ${state.lastTotpSecret ? `<div class="notice" style="margin-bottom:10px;">Save 2FA TOTP Base32 Secret now: <code>${esc(state.lastTotpSecret)}</code><br/><span style="font-size:0.75rem;">URI: <code>otpauth://totp/CeroVE:${encodeURIComponent(state.lastTotpUser || "user")}?secret=${encodeURIComponent(state.lastTotpSecret)}&amp;issuer=CeroVE</code></span></div>` : ""}
+          ${state.lastTotpSecret ? `<div class="notice" style="margin-bottom:10px;">Save 2FA TOTP Base32 Secret now: <code>${esc(state.lastTotpSecret)}</code><br/><span style="font-size:0.75rem;">URI: <code>otpauth://totp/fathur-dev:${encodeURIComponent(state.lastTotpUser || "user")}?secret=${encodeURIComponent(state.lastTotpSecret)}&amp;issuer=fathur-dev</code></span></div>` : ""}
           <div class="table-wrap"><table><thead><tr><th>User</th><th>Role</th><th>2FA Status</th><th>Action</th></tr></thead>
           <tbody>${state.users.map((u) => `<tr><td><strong>${esc(u.username)}</strong></td><td><code>${esc(u.role)}</code></td><td><span class="status-tag status-${u.totp_enabled ? "running" : "stopped"}">${u.totp_enabled ? "TOTP Enabled" : "Disabled"}</span></td><td><button type="button" class="btn-${u.totp_enabled ? "danger" : "primary"} btn-xs" data-user-tfa="${esc(u.username)}|${u.totp_enabled ? "0" : "1"}">${u.totp_enabled ? "Disable TOTP" : "Enable TOTP"}</button></td></tr>`).join("")}</tbody></table></div></section>` : ""}
         ${psub === "groups" ? `<section class="panel">
@@ -2081,7 +2088,7 @@ function renderMain() {
               <tr><td>CPU(s)</td><td>${t?.cpu_cores || 0} x <code>${esc(t?.cpu_model || "x86_64")}</code> (${t?.cpu_sockets || 1} Socket)</td></tr>
               <tr><td>Kernel Version</td><td><code>${esc(t?.kernel || "-")}</code></td></tr>
               <tr><td>Boot Mode</td><td><code>${esc(t?.boot_mode || "BIOS/UEFI")}</code></td></tr>
-              <tr><td>Cero VE Version</td><td><code>cero-ve ${esc(state.version || "1.0.0")} (100% Rust)</code></td></tr>
+              <tr><td>fathur-dev Version</td><td><code>fathur-dev ${esc(state.version || "1.0.1")} (100% Rust)</code></td></tr>
               <tr><td>Uptime &amp; Load</td><td>${formatUptime(t?.uptime_secs)} · Load: <code>${esc(loads)}</code></td></tr>
             </tbody></table>
             <table class="kv-table"><tbody>
@@ -2106,9 +2113,9 @@ function renderMain() {
             ${renderSvgChart("CPU Usage (%)", state.history.map((p) => p.cpu_pct), 100, "var(--accent)", "%")}
             ${renderSvgChart("Server Load (1m)", state.history.map((p) => p.load1 || 0), null, "var(--warn)", "")}
             ${renderSvgChart("IO Delay (%)", state.history.map((p) => p.iowait_pct || 0), 100, "var(--danger)", "%")}
-            ${renderSvgChart("Memory Usage (%)", state.history.map((p) => p.mem_pct), 100, "var(--indigo)", "%")}
+            ${renderSvgChart("Memory Usage (%)", state.history.map((p) => p.mem_pct), 100, "var(--text-muted)", "%")}
             ${renderSvgChart("Network RX (KB/s)", state.history.map((p) => p.net_rx_kbs), null, "var(--accent)", " KB/s")}
-            ${renderSvgChart("Network TX (KB/s)", state.history.map((p) => p.net_tx_kbs || 0), null, "#8b5cf6", " KB/s")}
+            ${renderSvgChart("Network TX (KB/s)", state.history.map((p) => p.net_tx_kbs || 0), null, "var(--text-muted)", " KB/s")}
             ${state.history.some((p) => p.power_watts != null) ? renderSvgChart("Power Usage (W)", state.history.map((p) => Number(p.power_watts || 0)), null, "var(--warn)", " W") : ""}
           </div>
         </section>
@@ -2233,7 +2240,7 @@ function renderMain() {
     } else if (state.tab === "updates") {
       html = `<section class="panel"><div class="panel-head"><h2>APT Package Updates</h2>
         <div class="action-row">${state.upgrading ? `<span class="status-tag status-running">Upgrading in background...</span>` : ""}<button type="button" class="btn-secondary btn-sm" id="refresh-apt-btn">Refresh (apt-get update)</button><button type="button" class="btn-primary btn-sm" id="upgrade-apt-btn" ${state.upgrading ? "disabled" : ""}>${state.upgrading ? "Upgrading..." : "Upgrade All"}</button></div></div>
-        <p class="helper-text">Cero VE Repository: <code>deb [trusted=yes] https://cerosphere.github.io/CeroVE/apt ./</code> + Debian 13 <code>trixie-security</code> (No-Subscription, Free Forever)</p>
+        <p class="helper-text">System Repository: <code>deb [trusted=yes] https://cerosphere.github.io/CeroVE/apt ./</code> + Debian 13 <code>trixie-security</code> (No-Subscription)</p>
         <div class="table-wrap"><table><thead><tr><th>Upgradable Packages (${state.updates.length})</th></tr></thead>
         <tbody>${state.updates.map((u) => `<tr><td><code>${esc(u)}</code></td></tr>`).join("") || `<tr><td>System is up to date.</td></tr>`}</tbody></table></div>
         ${state.upgrading || state.upgradeLog.length ? `<div style="margin-top:12px;"><div class="metric-label"><span>Live Upgrade Log (systemd-run)</span><span>${state.upgrading ? "Running" : "Last Run"}</span></div><div class="shell-box" data-scroll-key="node-upgrade-log" data-auto-follow="1" style="height:200px;">${esc(state.upgradeLog.join("\n") || "Starting apt-get upgrade...")}</div></div>` : ""}</section>
@@ -2410,7 +2417,7 @@ function renderMain() {
             <table class="kv-table"><tbody>
               <tr><td>Status</td><td><strong>${esc(vm.status)}</strong></td></tr>
               <tr><td>HA State</td><td>${esc(haLabel)}</td></tr>
-              <tr><td>Node</td><td><code>${esc(t?.hostname || "cerove")}</code></td></tr>
+              <tr><td>Node</td><td><code>${esc(t?.hostname || "fathur-dev")}</code></td></tr>
               <tr><td>Uptime</td><td>${running ? formatUptime(vm.uptime_secs || 0) : "-"}</td></tr>
               <tr><td>CPU usage</td><td>${cpuPct.toFixed(1)}% of ${vcpuCount} CPU(s) (<code>${esc(vm.cpu_type)}</code>)<div class="bar" style="margin-top:4px;"><div class="bar-fill" style="width:${Math.round(cpuPct)}%"></div></div></td></tr>
               <tr><td>Memory usage</td><td>${memPct}% (${formatBytes(memUsedB)} of <strong>${vm.memory_mb} MiB</strong>)<div class="bar" style="margin-top:4px;"><div class="bar-fill" style="width:${memPct}%"></div></div></td></tr>
@@ -2425,10 +2432,10 @@ function renderMain() {
         </div>
         <section class="panel"><div class="panel-head"><h2>Performance Graphs</h2><span class="helper-text" style="margin:0;">Real-time per-VM telemetry (/proc/${vm.pid || "-"} &amp; tap${vm.id}i*)</span></div>
           <div class="spec-grid">
-            ${renderSvgChart("CPU usage (%)", vh.cpu.length > 1 ? vh.cpu : [cpuPct, cpuPct], 100, "#007368", "%")}
-            ${renderSvgChart("Memory usage (%)", vh.mem.length > 1 ? vh.mem : [memPct, memPct], 100, "#2563eb", "%")}
-            ${renderSvgChart("Disk IO (KB/s)", vh.io.length > 1 ? vh.io : [0, 0], 0, "#7c3aed", " KB/s")}
-            ${renderSvgChart("Network traffic (KB/s)", running && vh.net.length > 1 ? vh.net : [0, 0], 0, "#d97706", " KB/s")}
+            ${renderSvgChart("CPU usage (%)", vh.cpu.length > 1 ? vh.cpu : [cpuPct, cpuPct], 100, "var(--accent)", "%")}
+            ${renderSvgChart("Memory usage (%)", vh.mem.length > 1 ? vh.mem : [memPct, memPct], 100, "var(--text-muted)", "%")}
+            ${renderSvgChart("Disk IO (KB/s)", vh.io.length > 1 ? vh.io : [0, 0], 0, "var(--warn)", " KB/s")}
+            ${renderSvgChart("Network traffic (KB/s)", running && vh.net.length > 1 ? vh.net : [0, 0], 0, "var(--accent)", " KB/s")}
           </div>
         </section>`;
       } else if (state.tab === "console") {
@@ -2937,7 +2944,7 @@ function renderMain() {
           <table class="kv-table"><tbody>
             <tr><td>Status</td><td><strong>${esc(ct?.state || "stopped")}</strong></td></tr>
             <tr><td>HA State</td><td>${esc(ctHaLabel)}</td></tr>
-            <tr><td>Node</td><td><code>${esc(t?.hostname || "cerove")}</code></td></tr>
+            <tr><td>Node</td><td><code>${esc(t?.hostname || "fathur-dev")}</code></td></tr>
             <tr><td>Uptime</td><td>${running ? formatUptime(ct?.uptime_secs || 0) : "-"}</td></tr>
             <tr><td>CPU usage</td><td>${cpuPct.toFixed(1)}% of ${ct?.cores || 1} CPU(s)<div class="bar" style="margin-top:4px;"><div class="bar-fill" style="width:${Math.round(cpuPct)}%"></div></div></td></tr>
             <tr><td>Memory usage</td><td>${memPct}% (${formatBytes(memUsedB)} of ${ct?.memory_max_mb || 512} MiB)<div class="bar" style="margin-top:4px;"><div class="bar-fill" style="width:${memPct}%"></div></div></td></tr>
@@ -2949,10 +2956,10 @@ function renderMain() {
       </div>
       <section class="panel"><div class="panel-head"><h2>Performance Graphs</h2><span class="helper-text" style="margin:0;">Real-time per-CT cgroup2 &amp; netns telemetry</span></div>
         <div class="spec-grid">
-          ${renderSvgChart("CPU usage (%)", ch.cpu.length > 1 ? ch.cpu : [cpuPct, cpuPct], 100, "#007368", "%")}
-          ${renderSvgChart("Memory usage (%)", ch.mem.length > 1 ? ch.mem : [memPct, memPct], 100, "#2563eb", "%")}
-          ${renderSvgChart("Network traffic (KB/s)", ch.net.length > 1 ? ch.net : [0, 0], 0, "#7c3aed", " KB/s")}
-          ${renderSvgChart("Disk IO (KB/s)", ch.io.length > 1 ? ch.io : [0, 0], 0, "#d97706", " KB/s")}
+          ${renderSvgChart("CPU usage (%)", ch.cpu.length > 1 ? ch.cpu : [cpuPct, cpuPct], 100, "var(--accent)", "%")}
+          ${renderSvgChart("Memory usage (%)", ch.mem.length > 1 ? ch.mem : [memPct, memPct], 100, "var(--text-muted)", "%")}
+          ${renderSvgChart("Network traffic (KB/s)", ch.net.length > 1 ? ch.net : [0, 0], 0, "var(--accent)", " KB/s")}
+          ${renderSvgChart("Disk IO (KB/s)", ch.io.length > 1 ? ch.io : [0, 0], 0, "var(--warn)", " KB/s")}
         </div>
       </section>`;
     }
@@ -3628,10 +3635,8 @@ function initSplitters() {
   const shell = $("#app-shell");
   if (!shell) return;
   const savedTree = localStorage.getItem("cero-w-tree");
-  const savedCtx = localStorage.getItem("cero-w-ctx");
   const savedDock = localStorage.getItem("cero-h-dock");
   if (savedTree) shell.style.setProperty("--tree-w", savedTree);
-  if (savedCtx) shell.style.setProperty("--ctx-w", savedCtx);
   if (savedDock) shell.style.setProperty("--dock-h", savedDock);
 
   const wireDrag = (el, axis, prop, storageKey, min, max, compute) => {
@@ -3652,9 +3657,8 @@ function initSplitters() {
       el.addEventListener("pointerup", onUp);
     });
   };
-  wireDrag($("#split-tree"), "x", "--tree-w", "cero-w-tree", 160, 420, (e) => e.clientX);
-  wireDrag($("#split-ctx"), "x", "--ctx-w", "cero-w-ctx", 140, 320, (e) => e.clientX - parseInt(getComputedStyle(shell).getPropertyValue("--tree-w"), 10) - 4);
-  wireDrag($("#split-dock"), "y", "--dock-h", "cero-h-dock", 70, 360, (e) => window.innerHeight - e.clientY);
+  wireDrag($("#split-tree"), "x", "--tree-w", "cero-w-tree", 180, 420, (e) => e.clientX);
+  wireDrag($("#split-dock"), "y", "--dock-h", "cero-h-dock", 90, 380, (e) => window.innerHeight - e.clientY);
 }
 
 function appendShell(txt) {
@@ -3873,6 +3877,13 @@ function bindEvents() {
       if (pop) pop.hidden = true;
       const menu = $("#tree-ctx-menu");
       if (menu) menu.hidden = true;
+      const treePane = $("#pve-tree-pane");
+      if (treePane?.classList.contains("open")) {
+        treePane.classList.remove("open");
+        if ($("#tree-backdrop")) $("#tree-backdrop").hidden = true;
+        $("#open-tree-btn")?.setAttribute("aria-expanded", "false");
+        $("#open-tree-btn")?.focus();
+      }
     }
     if ((e.key === "Enter" || e.key === " ") && e.target.closest) {
       const row = e.target.closest("tr[data-task-view]");
@@ -3906,9 +3917,23 @@ function bindEvents() {
     }
   });
 
-  $("#toggle-dock-btn").addEventListener("click", () => {
+  const syncDockUi = () => {
+    $("#app-shell")?.classList.toggle("dock-collapsed", state.dockCollapsed);
+    $("#toggle-dock-btn").textContent = state.dockCollapsed ? "Expand" : "Collapse";
+    $("#topbar-tasks-btn")?.setAttribute("aria-expanded", state.dockCollapsed ? "false" : "true");
+    localStorage.setItem("fathur-dev-dock-collapsed", state.dockCollapsed ? "1" : "0");
+  };
+  const toggleDock = () => {
     state.dockCollapsed = !state.dockCollapsed;
-    $("#app-shell").classList.toggle("dock-collapsed", state.dockCollapsed);
+    syncDockUi();
+  };
+  $("#toggle-dock-btn").addEventListener("click", toggleDock);
+  $("#topbar-tasks-btn")?.addEventListener("click", toggleDock);
+  $("#toggle-sidebar-btn")?.addEventListener("click", () => {
+    state.sidebarCollapsed = !state.sidebarCollapsed;
+    $("#app-shell")?.classList.toggle("sidebar-collapsed", state.sidebarCollapsed);
+    $("#toggle-sidebar-btn")?.setAttribute("aria-expanded", state.sidebarCollapsed ? "false" : "true");
+    localStorage.setItem("fathur-dev-sidebar-collapsed", state.sidebarCollapsed ? "1" : "0");
   });
 
   $("#tree-search").addEventListener("input", (e) => {
@@ -4073,16 +4098,19 @@ function bindEvents() {
     }
   });
 
-  $("#toggle-theme-btn").addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme");
-    const next = cur === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("cero-native-theme", next);
-    $("#toggle-theme-btn").textContent = next === "dark" ? "Light" : "Dark";
+  $("#open-tree-btn").addEventListener("click", () => {
+    $("#pve-tree-pane").classList.add("open");
+    $("#tree-backdrop").hidden = false;
+    $("#open-tree-btn")?.setAttribute("aria-expanded", "true");
+    $("#close-tree-btn")?.focus();
   });
-
-  $("#open-tree-btn").addEventListener("click", () => { $("#pve-tree-pane").classList.add("open"); $("#tree-backdrop").hidden = false; });
-  const closeTree = () => { $("#pve-tree-pane").classList.remove("open"); $("#tree-backdrop").hidden = true; };
+  const closeTree = () => {
+    const wasOpen = $("#pve-tree-pane")?.classList.contains("open");
+    $("#pve-tree-pane").classList.remove("open");
+    $("#tree-backdrop").hidden = true;
+    $("#open-tree-btn")?.setAttribute("aria-expanded", "false");
+    if (wasOpen) $("#open-tree-btn")?.focus();
+  };
   $("#close-tree-btn").addEventListener("click", closeTree);
   $("#tree-backdrop").addEventListener("click", closeTree);
 
@@ -7491,18 +7519,16 @@ function maybeEnterPopoutMode() {
   document.body.classList.add("popout-mode");
   $(".pve-tree-pane")?.setAttribute("hidden", "");
   $("#split-tree")?.setAttribute("hidden", "");
-  $(".pve-context-pane")?.setAttribute("hidden", "");
-  $("#split-ctx")?.setAttribute("hidden", "");
   $("#pve-tasks-dock")?.setAttribute("hidden", "");
   $("#split-dock")?.setAttribute("hidden", "");
   $("#main-toolbar")?.setAttribute("hidden", "");
   if (popVnc) {
-    document.title = `Cero VE noVNC VM ${popVnc}${popNode ? ` @ ${popNode}` : ""}`;
+    document.title = `fathur-dev noVNC VM ${popVnc}${popNode ? ` @ ${popNode}` : ""}`;
     $("#main-content").innerHTML = `<section class="panel" style="padding:10px 12px;"><div class="panel-head" style="margin-bottom:8px;"><h2>VM ${esc(popVnc)} noVNC Console${popNode ? ` (${esc(popNode)})` : ""}</h2><div class="action-row"><button type="button" class="btn-secondary btn-sm" id="inline-vnc-cad">Ctrl+Alt+Del</button><button type="button" class="btn-secondary btn-sm" id="inline-vnc-clip">Clipboard</button><button type="button" class="btn-secondary btn-sm" id="inline-vnc-scale">Scale</button><button type="button" class="btn-secondary btn-sm" id="inline-vnc-fs">Fullscreen</button></div></div><div id="inline-vnc-screen" class="vnc-screen" style="height:calc(100vh - 140px);"></div><p class="helper-text" id="inline-vnc-status" style="margin-top:8px;">Connecting to noVNC...</p></section>`;
     connectInlineVnc(Number(popVnc), popNode);
     return true;
   }
-  document.title = `Cero VE Console (${popTarget})`;
+  document.title = `fathur-dev Console (${popTarget})`;
   $("#main-content").innerHTML = renderShellPane(popTarget);
   const box = $("#shell-output-box");
   if (box) box.style.height = "calc(100vh - 130px)";
@@ -7511,9 +7537,14 @@ function maybeEnterPopoutMode() {
 }
 
 async function boot() {
-  const saved = localStorage.getItem("cero-native-theme") || "light";
-  document.documentElement.setAttribute("data-theme", saved);
-  $("#toggle-theme-btn").textContent = saved === "dark" ? "Light" : "Dark";
+  document.documentElement.setAttribute("data-theme", "dark");
+  state.sidebarCollapsed = localStorage.getItem("fathur-dev-sidebar-collapsed") === "1";
+  $("#app-shell")?.classList.toggle("sidebar-collapsed", state.sidebarCollapsed);
+  $("#toggle-sidebar-btn")?.setAttribute("aria-expanded", state.sidebarCollapsed ? "false" : "true");
+  state.dockCollapsed = localStorage.getItem("fathur-dev-dock-collapsed") !== "0";
+  $("#app-shell")?.classList.toggle("dock-collapsed", state.dockCollapsed);
+  $("#toggle-dock-btn").textContent = state.dockCollapsed ? "Expand" : "Collapse";
+  $("#topbar-tasks-btn")?.setAttribute("aria-expanded", state.dockCollapsed ? "false" : "true");
   const savedUser = localStorage.getItem("cero-saved-user");
   if (savedUser && $("#login-user")) $("#login-user").value = savedUser;
   try {
